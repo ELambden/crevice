@@ -175,9 +175,10 @@ Grid search for buried cavities (routes out of the protein: {func}`crevice.paths
 ```
 
 (api-residues)=
-## Residues and networks
+## Residues and allosteric networks
 
-Which residues line a channel or form a cavity boundary, and how residues contact each other.
+Which residues line a channel or form a cavity boundary, and the allosteric network: the direct contacts with
+the channel or cavity and the network contacts that link the rest of the protein to them.
 
 ```{eval-rst}
 .. autosummary::

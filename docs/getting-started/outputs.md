@@ -52,7 +52,7 @@ in `cavities --cast`, `report`, `report --analyze`, `residues --evidence`, `traj
 `--outputs default,hydration` or `--all`. They still run by default where
 water is the point of the command: `trajectory --water`, and `trajectory --cavities` /
 `trajectory --region` with `--water-membership`. `report` also no longer runs
-the residue network unless asked (`--outputs default,network`); the separate
+the allosteric network unless asked (`--outputs default,network`); the separate
 grid cavity search is `crevice cavities`. Residue contacts, lining
 residues and cast segments are always written.
 
@@ -60,7 +60,7 @@ residues and cast segments are always written.
 
 | Command | Written by default | Added by `--all` |
 |---|---|---|
-| `report` | data; `*_profile_radius.png` and `*_residue_contacts.png`; one PyMOL, VMD and ChimeraX scene of the cast and its entry, lumen and exit segments; lining residues; typed residue interactions | residue network (tables and figures); hydration; pore fingerprint; the annotated radius figure; input copy and dummy-atom PDBs; `*_pore_cast.*` and `*_pore_spheres.pml` scenes; HTML view |
+| `report` | data; `*_profile_radius.png` and `*_residue_contacts.png`; one PyMOL, VMD and ChimeraX scene of the cast and its entry, lumen and exit segments; lining residues; typed residue interactions | allosteric network (tables and figures); hydration; pore fingerprint; the annotated radius figure; input copy and dummy-atom PDBs; `*_pore_cast.*` and `*_pore_spheres.pml` scenes; HTML view |
 | `cavities --cast` | data, including one map per region in `regions/`; PyMOL, VMD and ChimeraX scenes of the cast; typed residue interactions | hydration (with its scenes and figures); input copy; `*_pore_cast.*` and `*_end_view.*` scenes; HTML view |
 | `report --analyze` | data only: the CSV and JSON of each `--analysis`, and typed residue interactions | figures (as `--png`); hydration with its scenes; HTML view |
 | `residues --evidence` | data; `*_residue_evidence.png`; PyMOL, VMD and ChimeraX `*_residue_context.*` scenes; typed residue interactions | hydration (with its scenes and figures); HTML view |
@@ -112,7 +112,7 @@ invented profile). The `--skip-*` flags still remove an analysis, also from
 | `--skip-interactions` | the typed residue interactions (and, with hydration, the water bridges) |
 | `--skip-water-density` | 3D water-density maps (hydration) |
 | `--skip-analysis-views` | the hydration scenes, evidence table and overview figures (the numbers are still written) |
-| `report --skip-network` | the residue network |
+| `report --skip-network` | the allosteric network |
 
 The plan is printed on standard error before any work when standard error is a
 terminal (or with `CREVICE_PROGRESS=1`). `--dry-run` validates the settings,

@@ -26,7 +26,7 @@ atomic radii are used and whether figures carry text, are described once on
 | [`profile`](profile.md) | `--fingerprint` | Radius profile of a channel that runs right through the protein; the pore fingerprint (lining chemistry, water, geometric conductance estimate) |
 | [`cavities`](cavities.md) | `--cast` | Buried cavities on a clearance grid; 3D rolling-probe casts of pockets, cavities and channels |
 | [`paths`](paths.md) | | Curved and branched widest routes from a seed, residues or region to bulk |
-| [`residues`](residues.md) | `--network`, `--evidence`, `--features` | Residues lining a channel; contact networks; the residues that form a measured cast boundary; profile and residue descriptors |
+| [`residues`](residues.md) | `--network`, `--evidence`, `--features` | Residues lining a channel; the allosteric network (direct and network contacts); the residues that form a measured cast boundary; profile and residue descriptors |
 | [`report`](report.md) | `--analyze`, `--suite`, `--benchmark` | Tables, figures and PyMOL/VMD/ChimeraX scenes for one structure; selected analyses; benchmark systems |
 | [`trajectory`](trajectory.md) | `--cavities`, `--region DEFINITION`, `--water`, `--track` | Channel profiles across frames; a cavity, a named region or water in every frame; persistent cavity identities |
 | [`region`](region.md) | `init`, `prepare`, `compare` | Define, check and compare named regions |

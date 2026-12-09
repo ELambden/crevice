@@ -21,7 +21,8 @@ This module supplies:
   (CHARMM36, GROMACS, AMBER) mapped to their elements.
 * :func:`atom_vdw_radius`: the radius that the analyses actually use.
 * :func:`residue_properties`: residue-name classes (hydrophobic, polar,
-  charged, aromatic, small) used to label contacts and network edges.
+  charged, aromatic, small) used to label residue contacts and the network
+  contacts of the allosteric network.
 * :class:`RadiusSet`, :data:`DEFAULT_RADII`, :func:`radii_preset`,
   :func:`custom_radii_set`, :func:`load_radius_file`: radius tables (presets
   ``default``, ``bondi``, ``hole``, ``charmm_like``; JSON, CSV or HOLE

@@ -847,6 +847,7 @@ def connected_profile(
     lateral_exits=False,
     exit_bulk_radius=6.0,
     exit_spacing=0.5,
+    global_route=False,
 ):
     """Resolve one connected, laterally enclosed channel and sample it.
 
@@ -884,6 +885,8 @@ def connected_profile(
         With ``lateral_exits``: rolling bulk-probe radius, Å.
     exit_spacing : float, default 0.5
         With ``lateral_exits``: lattice spacing, Å, of the exit search.
+    global_route : bool, default False
+        Also find the lumen's global widest route (:mod:`crevice.global_route`).
 
     Returns
     -------
@@ -917,6 +920,7 @@ def connected_profile(
         exit_spacing=exit_spacing,
         ladder=(float(enclosure_radius),) if fixed else ADAPTIVE_ENCLOSURE_LADDER,
         fixed=fixed,
+        global_route=global_route,
     )
 
 

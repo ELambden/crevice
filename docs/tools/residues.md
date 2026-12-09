@@ -52,7 +52,7 @@ question about a different shape, so their residue lists differ:
 
 | Output | Region | A residue is listed when | Default |
 |---|---|---|---|
-| `residues` (roles above), report residue contacts, network region edges | profile spheres | its atom surfaces come within `--cutoff` of a sphere | 4.5 Å gap; 1.0 Å for `lining` |
+| `residues` (roles above), report residue contacts, allosteric-network direct contacts | profile spheres | its atom surfaces come within `--cutoff` of a sphere | 4.5 Å gap; 1.0 Å for `lining` |
 | report `*_lining_residues.csv` (per ENTRY, LUMEN, EXIT segment) | cast grid points | an atom centre lies within `--lining-cutoff` of a segment grid point | 3.3 Å |
 | [boundary residues](residue-evidence.md) | cast surface triangles | a triangle within `--lining-distance` of an atom surface is assigned to its nearest atom | 1.5 Å |
 

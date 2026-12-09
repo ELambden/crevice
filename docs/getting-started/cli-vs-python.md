@@ -77,7 +77,7 @@ write the complete bundle, as in 0.2.
 Some low-level functions have different defaults from the command line. If you
 want results that match the command line, pass these values explicitly:
 
-- Residue-network heteroatoms: every network measures the heavy-atom
+- Allosteric-network heteroatoms: every network measures the heavy-atom
   **centre** distance (4.5 Å) by default. `crevice residues --network` keeps
   HETATM residues (ligands, waters, ions) as nodes, while
   {func}`crevice.build_residue_network`, {func}`crevice.build_cavity_network`

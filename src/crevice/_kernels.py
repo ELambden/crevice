@@ -11,6 +11,10 @@ exit legs (``tests/test_kernels.py`` checks this).
 
 Set the environment variable ``CREVICE_DISABLE_NUMBA=1`` to force the NumPy
 path (several times slower). Compiled functions are cached on disk after their first use.
+
+The global widest route (:mod:`crevice.global_route`, :func:`lumen_domain_plane`)
+has no NumPy path: without the compiled kernels it is recorded as not computed
+and the axial profile is unchanged.
 """
 
 from __future__ import annotations
@@ -1028,3 +1032,255 @@ def envelope_classes(
                 known = True
                 out[i, j, k] = 2 if value >= high_threshold else (1 if value >= low_threshold else 0)
     return out
+
+
+@njit(cache=True)
+def _uf_find(parent, x):
+    root = x
+    while parent[root] != root:
+        root = parent[root]
+    while parent[x] != root:
+        nxt = parent[x]
+        parent[x] = root
+        x = nxt
+    return root
+
+
+@njit(cache=True)
+def lumen_domain_plane(px, py, pz, pr, t, h, ds, top_probe, floor_probe, keep_floor, ladder, base, u, v, cells, rmax):
+    """Lumen-domain nodes of one section plane (``crevice.global_route``, ``GLOBAL_ROUTE_DEFINITION``).
+
+    A node ``(i, j)`` (in-plane position ``i*ds``, ``j*ds`` on the ``(u, v)`` axes of the plane through ``base``)
+    belongs to the domain when its clearance is at least ``keep_floor`` and, at the largest ``ladder`` probe below
+    its clearance (at which it is free), it cannot reach the rim of the square: its escape value (the largest
+    probe at which a route of free nodes joins it to the rim) is at most that probe. Routes use the profile's own
+    graph: eight neighbours, and a step is free at a probe exactly when its segment clears it.
+
+    Steps: (1) nodes covered by atom disks at ``top_probe`` and at ``floor_probe`` (the tests of
+    :func:`plane_graph`); (2) the rim region at ``top_probe`` (flood fill from the rim over the profile's own graph:
+    free nodes and unblocked edges of :func:`plane_graph`), whose nodes escape at any ladder probe, so enclosure at
+    the top probe is exactly the profile's; (3) exact clearances (:func:`point_clearance`) of the other nodes free
+    at ``floor_probe``;
+    (4) escape values by union-find over the steps in descending value (exact segment clearances where a ladder
+    probe lies within half a step of the smaller end clearance). Routes through nodes at or below ``floor_probe``
+    are not followed, which changes no decision for nodes of clearance at least ``keep_floor`` when
+    ``floor_probe`` is at most the probe used for them.
+
+    Parameters
+    ----------
+    px, py, pz, pr : numpy.ndarray
+        Atom coordinates in the section frame (in-plane ``u``, ``v``, axial ``z``) and radii, Å (as for
+        :func:`plane_graph`).
+    t : float
+        Axial coordinate of the plane, Å.
+    h : int
+        Half-width of the square in nodes (``2*h + 1`` nodes per side); it should hold every atom's in-plane disk.
+    ds : float
+        Grid spacing, Å.
+    top_probe, floor_probe : float
+        The largest ladder probe, and the probe below which routes are not followed, Å.
+    keep_floor : float
+        Smallest clearance of a returned node, Å.
+    ladder : numpy.ndarray
+        The enclosure-probe ladder, Å.
+    base, u, v : numpy.ndarray
+        The point of the plane on the axis and the in-plane axes (world coordinates).
+    cells : tuple
+        The atom cells of :func:`atom_cells`.
+    rmax : float
+        Largest atom radius, Å.
+
+    Returns
+    -------
+    ii, jj : (m,) int64 arrays
+        Grid indices of the domain nodes.
+    clearance : (m,) float64 array
+        Their exact clearances, Å.
+    """
+    xyz, radii, corigin, cell, dims, starts, order = cells
+    n = 2 * h + 1
+    cov_top = np.zeros((n, n), dtype=np.bool_)
+    cov_floor = np.zeros((n, n), dtype=np.bool_)
+    # Clearance of every node within ``top_probe`` of an atom surface: the atom that limits such a node covers it
+    # at ``top_probe``, so the minimum over the covering atoms is exact (inf elsewhere).
+    near = np.full((n, n), np.inf)
+    for a in range(len(px)):
+        dz = pz[a] - t
+        dz2 = dz * dz
+        rt = pr[a] + top_probe
+        rr_top = rt * rt - dz2
+        if rr_top + 1e-12 < 0.0:
+            continue
+        rf = pr[a] + floor_probe
+        rr_floor = rf * rf - dz2
+        ext = math.sqrt(max(rr_top, 0.0) + 1e-12) + 1e-6
+        i0 = max(-h, int(math.floor((px[a] - ext) / ds)))
+        i1 = min(h, int(math.ceil((px[a] + ext) / ds)))
+        j0 = max(-h, int(math.floor((py[a] - ext) / ds)))
+        j1 = min(h, int(math.ceil((py[a] + ext) / ds)))
+        for i in range(i0, i1 + 1):
+            dx = i * ds - px[a]
+            for j in range(j0, j1 + 1):
+                dy = j * ds - py[a]
+                d2 = dx * dx + dy * dy
+                if d2 <= rr_top + 1e-12:
+                    cov_top[i + h, j + h] = True
+                    if d2 <= rr_floor + 1e-12:
+                        cov_floor[i + h, j + h] = True
+                    value = math.sqrt(d2 + dz2) - pr[a]
+                    if value < near[i + h, j + h]:
+                        near[i + h, j + h] = value
+    # (2) rim region at the top probe: the free component(s) reaching the rim of the square, with the profile's own
+    # free nodes and blocked edges (:func:`plane_graph`, the graph of :func:`component_from`).
+    free_top, blocked_top = plane_graph(px, py, pz, pr, t, h, ds, top_probe, STEPS)
+    rim = np.zeros((n, n), dtype=np.bool_)
+    stack = np.empty(n * n, dtype=np.int64)
+    top = 0
+    for a in range(n):
+        for b in range(n):
+            if (a == 0 or b == 0 or a == n - 1 or b == n - 1) and free_top[a, b] and not rim[a, b]:
+                rim[a, b] = True
+                stack[top] = a * n + b
+                top += 1
+    while top > 0:
+        top -= 1
+        a = stack[top] // n
+        b = stack[top] % n
+        for q in range(8):
+            x = a + STEPS[q, 0]
+            y = b + STEPS[q, 1]
+            if not (0 <= x < n and 0 <= y < n) or rim[x, y] or not free_top[x, y]:
+                continue
+            if blocked_top[q, a, b] or blocked_top[7 - q, x, y]:
+                continue
+            rim[x, y] = True
+            stack[top] = x * n + y
+            top += 1
+    # (3) candidate nodes and their exact clearances.
+    index = np.full((n, n), -1, dtype=np.int64)
+    m = 0
+    for a in range(n):
+        for b in range(n):
+            if not cov_floor[a, b] and not rim[a, b]:
+                index[a, b] = m
+                m += 1
+    ia = np.empty(m, dtype=np.int64)
+    ib = np.empty(m, dtype=np.int64)
+    clear = np.empty(m, dtype=np.float64)
+    for a in range(n):
+        for b in range(n):
+            k = index[a, b]
+            if k < 0:
+                continue
+            ia[k] = a
+            ib[k] = b
+            if near[a, b] < np.inf:
+                clear[k] = near[a, b]
+                continue
+            qx = base[0] + (a - h) * ds * u[0] + (b - h) * ds * v[0]
+            qy = base[1] + (a - h) * ds * u[1] + (b - h) * ds * v[1]
+            qz = base[2] + (a - h) * ds * u[2] + (b - h) * ds * v[2]
+            reach = top_probe + rmax + 1.0
+            value = point_clearance(qx, qy, qz, reach, xyz, radii, corigin, cell, dims, starts, order)
+            while value > reach - rmax:
+                reach *= 2.0
+                value = point_clearance(qx, qy, qz, reach, xyz, radii, corigin, cell, dims, starts, order)
+            clear[k] = value
+    # (4) escape values: union-find over grid steps in descending value, with the profile's graph (8 neighbours).
+    # A step is worth its exact segment clearance (free at a probe exactly when the profile's edge test passes).
+    # It lies within half a step of the smaller end clearance, so it is evaluated only when a ladder probe falls
+    # in that band; elsewhere the smaller end clearance makes the same decision at every ladder probe. Steps into
+    # the rim region join the outside (index m); rim nodes are clearer than the top probe.
+    count = 0
+    for k in range(m):
+        for q in range(8):
+            x = ia[k] + STEPS[q, 0]
+            y = ib[k] + STEPS[q, 1]
+            if not (0 <= x < n and 0 <= y < n):
+                continue
+            if rim[x, y] or (q > 3 and index[x, y] >= 0):
+                count += 1
+    ev_value = np.empty(count)
+    ev_a = np.empty(count, dtype=np.int64)
+    ev_b = np.empty(count, dtype=np.int64)
+    e = 0
+    for k in range(m):
+        ax = base[0] + (ia[k] - h) * ds * u[0] + (ib[k] - h) * ds * v[0]
+        ay = base[1] + (ia[k] - h) * ds * u[1] + (ib[k] - h) * ds * v[1]
+        az = base[2] + (ia[k] - h) * ds * u[2] + (ib[k] - h) * ds * v[2]
+        for q in range(8):
+            x = ia[k] + STEPS[q, 0]
+            y = ib[k] + STEPS[q, 1]
+            if not (0 <= x < n and 0 <= y < n):
+                continue
+            outer = rim[x, y]
+            if not outer and not (q > 3 and index[x, y] >= 0):
+                continue
+            low = clear[k] if outer else min(clear[k], clear[index[x, y]])
+            half = 0.5 * ds * (1.4142135623730951 if STEPS[q, 0] != 0 and STEPS[q, 1] != 0 else 1.0)
+            exact = False
+            for p in ladder:
+                if low - half - 1e-9 <= p < low:
+                    exact = True
+            if outer and low > top_probe:
+                exact = True  # a step left out of the rim region at the top probe grazes an atom
+            value = low
+            if exact:
+                bx = base[0] + (x - h) * ds * u[0] + (y - h) * ds * v[0]
+                by = base[1] + (x - h) * ds * u[1] + (y - h) * ds * v[1]
+                bz = base[2] + (x - h) * ds * u[2] + (y - h) * ds * v[2]
+                value = segment_clearance_below(
+                    ax, ay, az, bx, by, bz, low, -np.inf, rmax, xyz, radii, corigin, cell, dims, starts, order
+                )
+            ev_value[e] = value
+            ev_a[e] = k
+            ev_b[e] = m if outer else index[x, y]
+            e += 1
+    escape = np.full(m, -np.inf)
+    parent = np.arange(m + 1)
+    outside = np.zeros(m + 1, dtype=np.bool_)
+    outside[m] = True
+    nxt = np.full(m + 1, -1, dtype=np.int64)
+    tail = np.arange(m + 1)
+    for ev in np.argsort(-ev_value):
+        c = ev_value[ev]
+        r1 = _uf_find(parent, ev_a[ev])
+        r2 = _uf_find(parent, ev_b[ev])
+        if r1 == r2:
+            continue
+        if outside[r1] != outside[r2]:
+            # The inner set escapes at this value.
+            s = r2 if outside[r1] else r1
+            while s >= 0:
+                if s < m:
+                    escape[s] = c
+                s = nxt[s]
+        nxt[tail[r1]] = r2
+        tail[r1] = tail[r2]
+        parent[r2] = r1
+        outside[r1] = outside[r1] or outside[r2]
+    # (5) the lumen rule.
+    count = 0
+    keep = np.zeros(m, dtype=np.bool_)
+    for k in range(m):
+        c = clear[k]
+        if c < keep_floor:
+            continue
+        usable = -np.inf
+        for q in ladder:
+            if q < c and q > usable:
+                usable = q
+        if usable > -np.inf and escape[k] <= usable:
+            keep[k] = True
+            count += 1
+    oi = np.empty(count, dtype=np.int64)
+    oj = np.empty(count, dtype=np.int64)
+    oc = np.empty(count, dtype=np.float64)
+    w = 0
+    for k in range(m):
+        if keep[k]:
+            oi[w] = ia[k] - h
+            oj[w] = ib[k] - h
+            oc[w] = clear[k]
+            w += 1
+    return oi, oj, oc

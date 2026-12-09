@@ -47,7 +47,7 @@ written.
                    conformations of the lining/boundary residues; on by
                    default (``--skip-interactions`` turns it off). Water
                    bridges need ``hydration``
-``network``        residue/channel contact network (``report``)
+``network``        allosteric network: direct and network contacts (``report``)
 ``fingerprint``    pore fingerprint of a resolved channel (``report``)
 =================  ==========================================================
 
@@ -126,7 +126,7 @@ DESCRIPTIONS = {
     "extra-views": "alias and variant scenes (pore_cast.*, end_view.*, pore_spheres.pml)",
     "hydration": "water contacts/occupancy, SASA, water bridges, water density and hydration scenes (implies interactions)",
     "interactions": "typed residue-residue interactions (H-bonds, salt bridges, aromatic) and conformations",
-    "network": "residue/channel contact network",
+    "network": "allosteric network (direct and network contacts)",
     "fingerprint": "pore fingerprint of a resolved channel",
     "default": "the command's default selection",
     "none": "data only",

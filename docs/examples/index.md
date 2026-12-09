@@ -12,7 +12,7 @@ downloaded from the RCSB PDB or AlphaFold DB the first time you run a command.
 
 **[1GRM: pore radius profile and channel cast](1grm-profile-cast.md)**
 
-Measure the gramicidin A channel, then write a bundle with its 3D cast and residue network. *About 1 min.*
+Measure the gramicidin A channel, then write a bundle with its 3D cast and allosteric network. *About 1 min.*
 :::
 
 :::{container} crevice-card crevice-exit

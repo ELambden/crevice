@@ -88,7 +88,7 @@ class StaticWorkflowResult:
     segment_rows, lining : list of dict
         Segment summary rows and lining-residue rows.
     region : PoreProfile or VoidComponent or None
-        Region node of the residue network.
+        Region node of the allosteric network.
     rolling : RollingCastResult or None
         The rolling-probe cast (``unresolved`` and ``rolling``).
     unresolved_reason : str or None
@@ -422,7 +422,7 @@ def _unresolved_extras(frame, cast, *, include_network, residue_groups=None):
             "edge_count": len(network.edges),
             "region_source": None,
             "region_sample_count": len(points),
-            "definition": "Standard publish network; the region node is every measured fallback-cast sample centre (point-to-atom-surface contacts), not a profile",
+            "definition": "Standard publish allosteric network; the region node is every measured fallback-cast sample centre (point-to-atom-surface contacts), not a profile",
         }
     return records, network, connectivity
 
@@ -444,6 +444,7 @@ def compute_static_workflow(
     search_radius: float = 6.0,
     refinement_steps: int = 4,
     probe_radius: float = 0.0,
+    global_route: bool = True,
     include_network: bool = True,
     cast_mode: str = "auto",
     cast_outer_radius: float = 6.0,
@@ -480,8 +481,10 @@ def compute_static_workflow(
         Channel profile and atom selection (see :func:`crevice.analysis.pore_profile`).
     samples, lateral_exits, exit_bulk_radius, exit_spacing, search_radius, refinement_steps, probe_radius : object
         Channel profile settings.
+    global_route : bool, default True
+        Also find the profile's global widest route (:mod:`crevice.global_route`).
     include_network : bool, default True
-        Build the optional residue network.
+        Build the optional allosteric network.
     cast_mode, cast_outer_radius, cast_enclosure_fraction, cast_extension, cast_spacing : object
         Cast settings (``cast_extension`` is the display-only mouth continuation, Å).
     cast_min_radius, cast_max_components, cast_selection, cast_core_fraction, cast_max_grid_points : object
@@ -489,7 +492,7 @@ def compute_static_workflow(
     cast_focus_points, cast_focus_radius, cast_min_component_volume, cast_max_component_volume : object
         Cast crops.
     residue_groups : dict of str to str, optional
-        Residue groups for the network connectivity report.
+        Residue groups for the allosteric-network connectivity report.
     entry_end : {"auto", "start", "end"}, default "auto"
         Which channel end is labelled ENTRY.
     lining_cutoff : float, default 3.3
@@ -572,6 +575,7 @@ def compute_static_workflow(
             lateral_exits=lateral_exits,
             exit_bulk_radius=exit_bulk_radius,
             exit_spacing=exit_spacing,
+            global_route=global_route,
         )
     except ChannelResolutionError as exc:
         if (

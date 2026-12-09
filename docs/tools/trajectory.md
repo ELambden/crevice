@@ -69,9 +69,9 @@ interval for the mean and the mean radius along the channel.
   **mean**, from a block bootstrap that respects time correlation
   (`--confidence`, `--block-length`, `--bootstrap-replicates`). The interval is
   withheld when there are fewer than eight effective blocks.
-- **Residue dynamics** (`--network-json`). How often residue pairs are in
-  contact (heavy-atom centres within 4.5 Å; persistent above 75 % of frames),
-  how much each residue moves (RMSF) and which residues move together (a
+- **Residue dynamics** (`--network-json`). How often the network contacts of
+  the allosteric network are present (heavy-atom centres within 4.5 Å;
+  persistent above 75 % of frames), how much each residue moves (RMSF) and which residues move together (a
   dynamic cross-correlation matrix with split-half checks). With
   `--lining-evidence`, the lining residues come from a
   [`residues --evidence`](residue-evidence.md) report of the same structure.
@@ -87,6 +87,7 @@ interval for the mean and the mean radius along the channel.
 | `--view` | `distribution` | plot the distribution or a `timeseries` |
 | `--confidence` | 0.95 | level of the mean interval; `0` turns it off |
 | `--network-json` | none | write the residue-dynamics report |
+| `--global-route` | off | also find each frame's [global widest route](profile.md#the-global-widest-route) (usually two to three times the cost of each frame's profile) |
 
 Channel profile settings, atomic radii and figure text are
 [shared options](../reference/cli/common-options.md); everything is listed
@@ -98,7 +99,10 @@ under [`crevice trajectory`](../reference/cli/trajectory.md).
   and fitted, and the profile status of each.
 - **`<stem>_frames.csv`**: one row per frame with its time, profile status,
   minimum, mean and maximum radius, bottleneck position and residue, probe
-  used and alignment RMSD.
+  used and alignment RMSD. With `--global-route`, also each frame's global
+  route status, continuous bottleneck (`global_route_bottleneck_A`) and
+  whether it is wider than the profile (`global_route_wider`); the routes
+  themselves are in the JSON.
 - **`<stem>_profiles.csv`**: every profile point of every frame.
 - **`--png`**: the radius distribution (teal bands and mean, with frame
   coverage below) or, with `--view timeseries`, the minimum (red), mean (blue)
@@ -139,7 +143,7 @@ and the interval never includes force-field error, unsampled states, grid
 error or a wrong channel choice. Molecules must be whole before fitting, and
 the default CA fit is a convenience, not a claim about a rigid core. Frames
 rescued with their own probe pool with the rest, but their mouths can sit
-slightly differently. Contact networks and correlated motion are associations,
+slightly differently. Allosteric-network contacts and correlated motion are associations,
 not pathways. The detailed method is in
 [Trajectory profiles and residue evidence](../TRAJECTORY_RESIDUE_METHODS.md).
 

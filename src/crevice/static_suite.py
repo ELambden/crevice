@@ -70,7 +70,7 @@ def run_static_benchmark_suite(
 
     For each configured benchmark entry, the structure is loaded (optionally
     fetched), profiled at each probe radius, and its residue contacts, void
-    cast, PyMOL scene, cavities and network are written with figures.
+    cast, PyMOL scene, cavities and allosteric network are written with figures.
     Per-system failures are recorded rather than raised. The benchmark axes are
     assumed, not curated: outputs describe geometry at the stated parameters
     and are not validated biological results.
@@ -175,7 +175,7 @@ def run_static_benchmark_suite(
     <ID>/<ID>_cavities.{csv,json,pdb} : tables
         Cavity table (see :mod:`crevice.io`), JSON record and PDB dummy atoms.
     <ID>/<ID>_network_nodes.csv, <ID>/<ID>_network_edges.csv, <ID>/<ID>_network.json : network
-        Node and edge tables and the network record with metrics.
+        Allosteric network node and edge tables and the record with metrics.
     <ID>/... : figures and scenes
         :func:`crevice.figures.plot_profile_radius`,
         :func:`~crevice.figures.plot_profile_radius_with_residues`,
@@ -326,6 +326,7 @@ def _run_system(
         search_radius=search_radius,
         refinement_steps=refinement_steps,
         enclosure_radius=enclosure_radius,
+        global_route=False,
     )
     timings["profile_seconds"] = time.perf_counter() - started
     enclosure_probe = _enclosure_probe_record(profile, enclosure_radius)
@@ -555,6 +556,7 @@ def _profile_sensitivity(
                 refinement_steps=refinement_steps,
                 probe_radius=probe_radius,
                 enclosure_radius=enclosure_radius,
+                global_route=False,
             )
         except ChannelResolutionError as exc:
             rows.append(

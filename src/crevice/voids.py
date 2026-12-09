@@ -321,6 +321,7 @@ def void_cast(
                 enclosure_radius=0.8,
                 include_hydrogen=include_hydrogen,
                 include_hetero=include_hetero,
+                global_route=False,
             )
         except ChannelResolutionError as exc:
             if mode != "auto" or "Ambiguous" in str(exc):
@@ -1058,6 +1059,7 @@ def _ensure_centerline_profile(
         refinement_steps=4,
         include_hydrogen=include_hydrogen,
         include_hetero=include_hetero,
+        global_route=False,
     )
 
 

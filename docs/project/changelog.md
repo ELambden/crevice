@@ -3,6 +3,27 @@
 What changed in each release. The complete list, including known limitations,
 is in [CHANGELOG.md](../../CHANGELOG.md) in the repository.
 
+## 0.6.1 (9 December 2026)
+
+**The global widest route, and allosteric networks.**
+
+- **The global widest route.** A profile has one centre per slice, so it
+  cannot follow a wider route that swings well off the axis or turns sideways
+  between slices, and its minimum can then understate the bottleneck. After
+  the profile, CREVICE now finds the widest route through the same lumen in
+  3D and records it in `metadata["global_route"]`, flagged `wider` when it
+  beats the profile's minimum radius by more than 0.05 Å (see
+  [Profile](../tools/profile.md)). The profile itself is unchanged. It is on
+  by default for single structures (`--no-global-route` skips it), where it
+  takes two to three times as long as the profile; trajectories compute it
+  only with `--global-route`. `crevice profile` writes
+  `<stem>_global_route.csv`.
+- **Allosteric networks.** The residue network around a channel or cavity is
+  now called its allosteric network, with **direct contacts** (the channel to
+  the residues that line it) kept apart from **network contacts** (residue to
+  residue). Figure labels follow the new names; commands, options and output
+  files are unchanged (see [Allosteric networks](../tools/network.md)).
+
 ## 0.6.0 (24 November 2026)
 
 **Profiles follow the widest route; stricter crossing lists; numba required.**

@@ -208,6 +208,44 @@ such slice uses a larger probe, which closes the gaps without touching a much
 wider lumen, while the narrow slices keep their small probes. A slice whose
 lumen opens wider than any probe on the ladder ends the channel there.
 
+### The global widest route
+
+One centre per slice, joined by straight steps, is how HOLE and CREVICE
+report a channel, and it follows any route that runs roughly along the axis.
+A lumen can also hold a wider route that swings well off the axis, or turns
+sideways within a fraction of an ångström of axial travel; no sequence of
+slice centres can follow that, so the profile's minimum understates how wide
+the channel really is. After the profile, CREVICE therefore looks for the
+widest route through the same lumen in 3D:
+
+1. **The lumen.** On each slice plane, a grid point belongs to the lumen when
+   it is enclosed by the protein at the largest ladder probe that fits there
+   (the rule the slices themselves use), tested in a square that holds every
+   atom, so no search window decides what is enclosed. Only points within
+   15 Å of the profile's centre in their plane are kept, which keeps the route
+   in this channel where several channels share a vestibule (the three pores
+   of a porin trimer).
+2. **The bottleneck.** The largest clearance at which lumen points at least
+   that clear connect the profile's first and last planes. Slices the profile
+   itself flags as not enclosed (`unenclosed_samples`) are skipped.
+3. **The route.** The path through those points between the two end planes
+   that stays as far from the walls as it can. Every point's radius and every
+   segment between points are measured exactly.
+
+The profile itself does not change. The route is recorded in
+`metadata.global_route`, with `wider` set when its continuous bottleneck
+exceeds the profile's minimum radius by more than 0.05 Å: then the profile
+understates this channel's bottleneck, and the route shows where the wider
+passage runs (`largest_offset_from_axial_A`). `tube_limited` is set when a
+still wider route exists within 20 Å, which would mean the 15 Å limit, not the
+lumen, set the answer. The route's bottleneck is a grid value (it can sit up
+to about half a grid diagonal below the continuous optimum), so compare it
+with the profile at the same `--section-spacing`. It is computed by default
+for single structures and usually takes two to three times as long as the
+profile itself (2-5 s for one pore of a porin trimer at a 0.25 Å grid);
+`--no-global-route` skips it. Trajectory runs compute it only with
+`crevice trajectory --global-route`.
+
 ## Options you'll use most
 
 | Option | Default | What it does |
@@ -221,6 +259,7 @@ lumen opens wider than any probe on the ladder ends the channel there.
 | `--search-radius` | 6 Å | sideways search half-width (twice or four times as wide for a wide lumen) |
 | `--lateral-exits` | off | accept a capped end if a side exit to bulk exists |
 | `--exit-bulk-radius` | 6 Å | rolling probe that defines bulk solvent for side exits |
+| `--no-global-route` | off | skip the [global widest route](#the-global-widest-route) |
 
 Atomic radii (`--radii`), figure text (`--annotate`), mouth guides and
 structure input are [shared options](../reference/cli/common-options.md).
@@ -246,6 +285,14 @@ Every option is listed under [`crevice profile`](../reference/cli/profile.md).
   (purple charged, teal polar, blue other).
 - **`--pdb`** and **`--pymol`**: the path as dummy atoms, and a PyMOL scene
   with spheres coloured blue (narrow) to red (wide) inside a cartoon.
+- **`<stem>_global_route.csv`** beside the JSON: the
+  [global widest route](#the-global-widest-route), one row per route point
+  with `x_A`, `y_A`, `z_A`, `radius_A`, `raw_clearance_A`, `axis_position_A`,
+  `arc_length_A`, `nearest_atom_serial` and `nearest_residue`. The route can
+  run sideways, so plot it against `arc_length_A`. With `--pdb`, the route is
+  also written as dummy atoms (residue `GRT`) to `<pdb stem>_global_route.pdb`.
+  The command prints one `global_route` line with its bottleneck and whether
+  it is wider than the profile.
 
 `profile` writes no cast. [`report`](publish.md) casts the same channel and
 splits it into entry, lumen and exit segments,
@@ -262,7 +309,10 @@ minimum of 1.337 Å with the quick-start settings and 1.337 to 1.338 Å with
 0.25 Å grids and 81 to 201 samples). Report the enclosure-probe setting with
 your results. The method assumes a
 channel that runs roughly in one direction; branched or strongly curved
-passages are not followed (use [`crevice paths`](paths.md) for those), openings narrower than the slice grid can be
+passages are not followed by the profile (the
+[global widest route](#the-global-widest-route) reports a wider route through
+the same lumen; use [`crevice paths`](paths.md) for routes between chosen
+mouths), openings narrower than the slice grid can be
 missed, and two exits closer than twice the bulk probe are reported as one. If
 no profile is found, that does not show the protein is closed: 4PYP, an
 inward-open transporter, gives no through-profile, which fits its structure

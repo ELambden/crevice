@@ -1,6 +1,6 @@
 # crevice residues
 
-Residues around a channel or a measured volume: lining residues (default), contact networks (`--network`), the residues that form a measured boundary (`--evidence`) and numeric descriptors (`--features`).
+Residues around a channel or a measured volume: lining residues (default), the allosteric network (`--network`), the residues that form a measured boundary (`--evidence`) and numeric descriptors (`--features`).
 
 Each mode runs its own analysis with its own options and defaults; the first line of each section shows how to select it. The CREVICE 0.3 command name of each mode still works as a deprecated alias (see [Upgrading to 0.4](../../getting-started/upgrading-0.4.md)).
 
@@ -16,8 +16,9 @@ Annotate channel-lining residues. For the method, worked commands and outputs, s
 
 *CREVICE 0.3: `crevice network`.*
 
-Build residue and channel/cavity interaction networks. For the method, worked commands and outputs, see
-[Residue networks](../../tools/network.md).
+Build the allosteric network of a channel or cavity: its direct contacts and the network contacts that link the
+rest of the protein to them. For the method, worked commands and outputs, see
+[Allosteric networks](../../tools/network.md).
 
 ```{crevice-cli} residues --network
 ```

@@ -103,6 +103,95 @@ def write_profile_pdb(profile: PoreProfile, path: str | Path) -> None:
     write_points_pdb(profile.points, path, resname="PRF")
 
 
+GLOBAL_ROUTE_COLUMNS = (
+    "index",
+    "x_A",
+    "y_A",
+    "z_A",
+    "radius_A",
+    "raw_clearance_A",
+    "axis_position_A",
+    "arc_length_A",
+    "nearest_atom_serial",
+    "nearest_residue",
+)
+
+
+def global_route_points(profile: PoreProfile) -> list[dict[str, Any]]:
+    """The profile's global widest route (:mod:`crevice.global_route`) as rows, or ``[]`` if none was computed."""
+    route = profile.metadata.get("global_route") or {}
+    if route.get("status") != "computed":
+        return []
+    return [
+        dict(
+            zip(
+                GLOBAL_ROUTE_COLUMNS,
+                (
+                    i,
+                    *p["position"],
+                    p["radius_A"],
+                    p["clearance_A"],
+                    p["t_A"],
+                    p["arc_A"],
+                    p["nearest_serial"],
+                    p["residue"],
+                ),
+            )
+        )
+        for i, p in enumerate(route["points"])
+    ]
+
+
+def write_global_route_csv(profile: PoreProfile, path: str | Path) -> bool:
+    """Write the global widest route, one row per route point; returns False (no file) when none was computed.
+
+    Columns: ``index``, ``x_A``, ``y_A``, ``z_A`` (route point, Å), ``radius_A`` (reported radius, Å),
+    ``raw_clearance_A`` (atom-surface clearance, Å), ``axis_position_A`` (axial coordinate of the point's plane,
+    Å), ``arc_length_A`` (distance along the route, Å), ``nearest_atom_serial`` and ``nearest_residue``. The route
+    can run sideways, so several points may share an axial coordinate; plot it against ``arc_length_A``.
+
+    Parameters
+    ----------
+    profile : PoreProfile
+        Resolved profile with ``metadata["global_route"]``.
+    path : str or Path
+        Output CSV (parent directories are created).
+    """
+    rows = global_route_points(profile)
+    if rows:
+        _write_rows(path, rows)
+    return bool(rows)
+
+
+def write_global_route_pdb(profile: PoreProfile, path: str | Path) -> bool:
+    """Write the global widest route as dummy atoms (residue ``GRT``, B-factor = radius, Å); False if none.
+
+    Parameters
+    ----------
+    profile : PoreProfile
+        Resolved profile with ``metadata["global_route"]``.
+    path : str or Path
+        Output PDB path.
+    """
+    rows = global_route_points(profile)
+    if not rows:
+        return False
+    points = [
+        ChannelPoint(
+            r["index"],
+            (r["x_A"], r["y_A"], r["z_A"]),
+            r["radius_A"],
+            r["raw_clearance_A"],
+            r["axis_position_A"],
+            r["nearest_atom_serial"],
+            r["nearest_residue"],
+        )
+        for r in rows
+    ]
+    write_points_pdb(points, path, resname="GRT")
+    return True
+
+
 def write_cavities_json(cavities: Sequence[Cavity], path: str | Path) -> None:
     """Write detected cavities as JSON.
 
@@ -187,7 +276,7 @@ def write_void_cast_pdb(cast: VoidCast, path: str | Path) -> None:
 
 
 def write_network_json(network: ResidueInteractionNetwork, path: str | Path) -> None:
-    """Write a residue interaction network as JSON.
+    """Write an allosteric network as JSON.
 
     The file holds :meth:`crevice.models.ResidueInteractionNetwork.to_dict`:
     ``nodes`` (id, kind ``residue`` or ``region``, label, residue, properties,
@@ -416,7 +505,7 @@ def write_cavities_csv(cavities: Sequence[Cavity], path: str | Path) -> None:
 
 
 def write_network_csv(network: ResidueInteractionNetwork, nodes_path: str | Path, edges_path: str | Path) -> None:
-    """Write the network as a node table and an edge table.
+    """Write the allosteric network as a node table and an edge table.
 
     ``nodes_path`` columns: ``node_id``, ``kind`` (``residue`` or ``region``),
     ``label``, ``residue``, ``resname``, ``chain_id``, ``resid``, ``icode``,
@@ -429,13 +518,14 @@ def write_network_csv(network: ResidueInteractionNetwork, nodes_path: str | Path
     ``distance_metric``, ``cutoff_A``, ``weight``, ``closest_atoms``,
     ``center_distance_A``, ``surface_distance_A``, ``charged_atom_pairs``,
     ``sequence_separation_observed``, ``different_chains``,
-    ``nonlocal_contact`` and ``point_count`` (region edges). Empty cells mean
+    ``nonlocal_contact`` and ``point_count`` (direct contacts). Empty cells mean
     the value does not apply to that edge.
 
     Parameters
     ----------
     network : ResidueInteractionNetwork
-        Residue (and optional region) network.
+        Allosteric network (network contacts, plus direct contacts when it
+        has a region node).
     nodes_path, edges_path : str or Path
         Output CSVs.
     """
@@ -832,6 +922,10 @@ def write_trajectory_csv(analysis: TrajectoryAnalysis, frames_path: str | Path, 
     ``alignment_status``, ``alignment_rmsd_before_A``,
     ``alignment_rmsd_after_A`` and one ``feature_<name>`` column per numeric
     feature (unit appended for the geometric features: ``_A``, ``_A2``, ``_A3``).
+    When the profiles carry a global widest route (``profile_kwargs={"global_route": True}``,
+    ``crevice trajectory --global-route``), ``global_route_status``,
+    ``global_route_bottleneck_A`` (its continuous bottleneck radius) and ``global_route_wider`` follow
+    the alignment columns.
 
     ``profiles_path``: one row per profile sample of every frame with a
     profile: ``frame_index``, ``time_ps`` and the point columns of
@@ -846,6 +940,7 @@ def write_trajectory_csv(analysis: TrajectoryAnalysis, frames_path: str | Path, 
     """
     suffix = {"Å": "_A", "Å²": "_A2", "Å³": "_A3"}
     frame_rows, profile_rows = [], []
+    routes = any(f.profile is not None and "global_route" in f.profile.metadata for f in analysis.frames)
     for frame in analysis.frames:
         meta = frame.metadata or {}
         alignment = meta.get("alignment") or {}
@@ -872,6 +967,12 @@ def write_trajectory_csv(analysis: TrajectoryAnalysis, frames_path: str | Path, 
             "alignment_rmsd_before_A": alignment.get("rmsd_before_A", ""),
             "alignment_rmsd_after_A": alignment.get("rmsd_after_A", ""),
         }
+        if routes:
+            route = (profile.metadata.get("global_route") if profile else None) or {}
+            computed = route.get("status") == "computed"
+            row["global_route_status"] = route.get("status", "")
+            row["global_route_bottleneck_A"] = route["continuous_bottleneck_radius_A"] if computed else ""
+            row["global_route_wider"] = route["wider"] if computed else ""
         for key, value in (frame.features or {}).items():
             row[f"feature_{key}{suffix.get(FEATURE_UNITS.get(key, ''), '')}"] = value
         frame_rows.append(row)

@@ -1,7 +1,7 @@
 # Physical obstacles and numerical sensitivity
 
 Cavity geometry can include selected lipids, ions, ligands and buffer molecules
-as physical walls, while protein alignment, residue networks and viewer cartoons
+as physical walls, while protein alignment, allosteric networks and viewer cartoons
 keep their own protein selection. The `trajectory --cavities` default is protein
 heavy atoms. An explicit choice is recorded in the trajectory statistics and in
 each frame's diagnostics. Static `report` has different defaults: retained

@@ -92,7 +92,7 @@ probe/region choice, force-field and anatomical errors. See
 [Grossfield and Zuckerman (2009)](https://pmc.ncbi.nlm.nih.gov/articles/PMC2865156/)
 for the distinction between correlated sampling and broader uncertainty.
 
-## Changing residue and network evidence
+## Changing residue and allosteric-network evidence
 
 The measured binary surface is triangulated afresh in every measured frame.
 Nearest selected heavy-atom VDW surfaces within 1.5 Å receive triangle area;
@@ -120,7 +120,7 @@ per-frame boundary membership.
 Volume–boundary-area and volume–centroid-distance correlations are descriptive,
 without p-values or causal interpretation. Boundary area and volume share
 geometry, so their correlation is not independent mechanistic evidence. The
-network identifies candidates for follow-up, not crucial functional
+allosteric network identifies candidates for follow-up, not crucial functional
 residues or causal information flow. Perturbation experiments, replicas and
 predeclared alternative alignment scaffolds are needed for stronger claims.
 

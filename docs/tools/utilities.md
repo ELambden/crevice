@@ -62,7 +62,7 @@ crevice report --suite 1GRM 4PYP --fetch --out-dir suite
 `report --benchmark --output b.json` also writes `b.csv`, one row per system with the
 profile radii, top cavity volume and any error. `report --suite` writes
 `static_benchmark_summary.csv` and `.json` and one bundle per system: the
-profile, cast, residue contacts, cavities and network with their
+profile, cast, residue contacts, cavities and allosteric network with their
 figures and viewer scenes, plus `*_profile_sensitivity.csv`. It doesn't take
 `--outputs`; its bundle is the same as in 0.2. Both choose the
 enclosure probe slice by slice for each system and record it

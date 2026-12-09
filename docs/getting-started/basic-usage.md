@@ -90,7 +90,7 @@ Everything else is one option away, on every command that writes a directory:
 crevice report 1GRM --outputs help
 # add the water analyses
 crevice report 1GRM --out-dir r --outputs default,hydration
-# add the residue network
+# add the allosteric network
 crevice report 1GRM --out-dir r --outputs default,network
 # every figure and an interactive HTML view
 crevice report 1GRM --out-dir r --outputs default,figures,viewer-html

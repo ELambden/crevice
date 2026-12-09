@@ -4,7 +4,7 @@ This example measures the gramicidin A channel,
 [PDB 1GRM](https://www.rcsb.org/structure/1GRM) (a solution NMR structure; the
 first model is used), with [`profile`](../tools/profile.md), then writes the
 complete static bundle with [`report`](../tools/publish.md): the 3D channel
-cast, residue contacts, the residue network and viewer
+cast, residue contacts, the allosteric network and viewer
 scenes. It takes about a minute.
 
 ## Get the structure
@@ -119,12 +119,12 @@ report files=46 out_dir=1GRM_bundle profile=resolved
 ```
 
 `--outputs default,figures,network` adds every figure and the
-residue network to the default
+allosteric network to the default
 bundle; plain `report` writes 40 files, and `--all` also adds the water
 analysis (1GRM has no explicit water), the fingerprint and an HTML view. The
 bundle holds the same 81-sample profile (`1GRM_profile.csv`), the measured
 channel cast and its scenes, residue contacts, typed residue interactions
-and the residue network. Every file is listed in
+and the allosteric network. Every file is listed in
 `1GRM_manifest.json`, which also records the enclosure probes under
 `profile_status.enclosure_probe` (mode `adaptive`, range 0.30–1.40 Å).
 
@@ -191,8 +191,8 @@ page.
 `1GRM_residue_contacts.csv` ranks the residues around the profile; at the
 default 4.5 Å cutoff the top rows are residues whose atoms touch the sampled
 region (`min_distance_A` 0, role `bottleneck`), for example A:ALA3 and A:VAL7.
-`1GRM_network_chord.png` and `1GRM_network_summary.png` summarise the residue
-contact network.
+`1GRM_network_chord.png` and `1GRM_network_summary.png` summarise the
+allosteric network.
 
 :::{admonition} Interpreting the results
 :class: crevice-interpret

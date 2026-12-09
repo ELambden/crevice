@@ -37,6 +37,7 @@ CLI on import) is deliberately excluded.
    crevice.figures
    crevice.fingerprint
    crevice.geometry
+   crevice.global_route
    crevice.grid
    crevice.grid_guard
    crevice.hydration

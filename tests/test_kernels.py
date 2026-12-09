@@ -79,7 +79,9 @@ def test_component_kernel_equals_numpy_labels(probe, monkeypatch):
 @numba_only
 def test_profile_is_identical_with_and_without_numba(monkeypatch):
     frame = _lattice(waist=2.3, tube_z=-4.0)
-    options = dict(axis="z", origin=(0.0, 0.0, -1.0), samples=41, search_radius=7.0, section_spacing=0.25)
+    # The global widest route needs the compiled kernels (no NumPy path); the axial profile is compared.
+    options = dict(axis="z", origin=(0.0, 0.0, -1.0), samples=41, search_radius=7.0, section_spacing=0.25,
+                   global_route=False)
     compiled = pore_profile(frame, **options)
     monkeypatch.setattr(_kernels, "HAVE_NUMBA", False)
     reference = pore_profile(frame, **options)
@@ -175,7 +177,8 @@ def test_lateral_exit_kernel_equals_numpy(variant, probe, spacing, monkeypatch):
     from test_capped_channels import capped_channel
 
     frame = capped_channel(**variant)
-    options = dict(axis="z", origin=(0.0, 0.0, 0.0), samples=25, search_radius=7.0, section_spacing=0.5)
+    options = dict(axis="z", origin=(0.0, 0.0, 0.0), samples=25, search_radius=7.0, section_spacing=0.5,
+                   global_route=False)
     options.update(enclosure_radius=probe, lateral_exits=True, exit_spacing=spacing)
 
     def run():

@@ -16,7 +16,7 @@ its own "Interpreting results" note with the details for that tool.
   space matters for function needs independent evidence, such as mutagenesis,
   functional data or other structures (see
   {ref}`How far to trust the numbers <validation-levels>`).
-- **Contacts and correlations are associations.** Residue networks, motion
+- **Contacts and correlations are associations.** Allosteric networks, motion
   correlations and hydration statistics point to candidates for follow-up,
   not to causal pathways or residues that control transport.
 
@@ -120,7 +120,7 @@ its own "Interpreting results" note with the details for that tool.
   region trajectory keeps a compact record of every frame (volume, widths,
   boundary residues) until the run ends, about 0.2 MB per frame for a
   membrane transporter: a 1000-frame GLUT1 membrane simulation peaked at
-  0.57 GB on one worker. CREVICE 0.4.0 kept each frame's contact networks
+  0.57 GB on one worker. CREVICE 0.4.0 kept each frame's network contacts
   as well, about 7 MB per frame (7.3 GB for the same run)
   ([benchmarks](../methods/benchmarks.md)). For very long trajectories,
   analyse frame ranges with `--start`, `--stop` and `--stride`.

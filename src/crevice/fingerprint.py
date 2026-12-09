@@ -846,7 +846,7 @@ def fingerprint_structure(
     from .voids import void_cast
 
     if profile is None:
-        profile = pore_profile(frame, **profile_kwargs)
+        profile = pore_profile(frame, **{"global_route": False, **profile_kwargs})
     if profile.metadata.get("status", "resolved") != "resolved" or len(profile.points) < 2:
         raise ValueError("no resolved channel profile; a fingerprint needs one (see crevice profile)")
     cast = None

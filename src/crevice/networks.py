@@ -1,7 +1,19 @@
-"""Residue contact networks, optionally with a channel/cavity pseudo-node.
+"""Allosteric networks: residue contact networks around a channel or cavity.
 
-Nodes are residues; an edge joins two residues whose closest atoms are within
-a distance cutoff (4.5 Å by default). Two distance metrics are available:
+The allosteric network of a channel or cavity has a pseudo-node for the region
+and a node per residue, and keeps two kinds of contact apart:
+
+Direct contacts
+    Region-residue edges, to the residues that line the region or form its
+    bottleneck (``interaction`` ``"region_<role>"``, for example
+    ``"region_lining"``). These residues act on the pore directly.
+Network contacts
+    Residue-residue edges, joining two residues whose closest atoms are within
+    a distance cutoff (4.5 Å by default). Through them, residues away from the
+    region reach the direct-contact residues, so they can govern the pore and
+    its interactions indirectly.
+
+Two distance metrics are available for the network contacts:
 
 ``"center"`` (default)
     Minimum heavy-atom centre distance, the usual definition for residue
@@ -13,20 +25,22 @@ a distance cutoff (4.5 Å by default). Two distance metrics are available:
     Much more permissive at the same cutoff (4.5 Å of gap is about 8 Å
     between carbon centres).
 
-Each edge is labelled with a coarse class from residue names and atom pairs
+Each network contact is labelled with a coarse class from residue names and atom pairs
 (``salt_bridge_candidate``, ``oppositely_charged_residue_contact``,
 ``hydrophobic_residue_contact``, ``polar_residue_contact`` or
-``distance_contact``). :func:`build_cavity_network` adds a pseudo-node for a
-profile, cavity or cast component, linked to the residues that line
-it.
+``distance_contact``). :func:`build_residue_network` builds the network
+contacts alone; :func:`build_cavity_network` adds the pseudo-node for a
+profile, cavity or cast component and its direct contacts.
 
 Main entry points: :func:`build_residue_network`,
 :func:`build_cavity_network`, :func:`network_metrics`,
 :func:`compare_networks`. Command: ``crevice residues --network``.
 
 Limitations
-    Edges are geometric proximity with chemical-class labels. They are not
-    hydrogen bonds, energies or evidence of allosteric coupling. Sequence
+    Edges are geometric proximity with chemical-class labels, not hydrogen
+    bonds or energies. The network maps the routes by which residues could act
+    on the pore; a contact or a route does not by itself show that an
+    allosteric signal travels along it. Sequence
     neighbours are not excluded, so the backbone chain always appears as
     edges. For explicit-hydrogen hydrogen bonds over trajectories, see
     :mod:`crevice.interaction_chemistry`.
@@ -67,7 +81,10 @@ def build_residue_network(
     distance_metric: str = "center",
     radii: RadiusSet | str | None = None,
 ) -> ResidueInteractionNetwork:
-    """Build residue contacts from the closest atom pair of every residue pair.
+    """Build the network contacts: the closest atom pair of every residue pair.
+
+    This is the allosteric network without its region node and direct
+    contacts; :func:`build_cavity_network` adds them.
 
     Parameters
     ----------
@@ -78,7 +95,7 @@ def build_residue_network(
         Include hydrogen atoms in the distance search.
     include_hetero : bool, default False
         Include HETATM residues (ligands, waters, ions) as nodes. Note that
-        ``crevice residues --network`` keeps heteroatoms, while the networks written by
+        ``crevice residues --network`` keeps heteroatoms, while the allosteric networks written by
         ``report`` and ``report --analyze`` use this default.
     residue_groups : mapping of str to str, optional
         Residue label to group name (for example a helix name); stored in each
@@ -197,11 +214,11 @@ def build_cavity_network(
     distance_metric: str = "center",
     radii: RadiusSet | str | None = None,
 ) -> ResidueInteractionNetwork:
-    """Build a residue network augmented with a channel/cavity pseudo-node.
+    """Build the allosteric network of a channel or cavity.
 
-    The residue network is built with :func:`build_residue_network`; then a
-    node of kind ``"region"`` is added and connected to every residue contact
-    of the region.
+    The network contacts (residue-residue) are built with
+    :func:`build_residue_network`; then a node of kind ``"region"`` is added
+    and joined by a direct contact to every residue that contacts the region.
 
     Parameters
     ----------
@@ -232,7 +249,8 @@ def build_cavity_network(
     Returns
     -------
     ResidueInteractionNetwork
-        The region node first, then residue nodes. Region edges have
+        The region node first, then residue nodes; the direct contacts first,
+        then the network contacts. Direct contacts have
         ``interaction`` ``"region_<role>"`` (for example ``"region_lining"``),
         ``distance`` equal to the contact's ``min_distance`` and ``weight`` equal
         to its influence score. Contacts with residues that are not nodes (for
@@ -249,7 +267,7 @@ def build_cavity_network(
     -----
     For a :class:`~crevice.models.Cavity`, contacts are distances to the centre point, not to
     the cavity surface, so only residues within ``cutoff`` of the centre are
-    linked. Use the cast's :class:`~crevice.models.VoidComponent` for a surface-based network.
+    linked. Use the cast's :class:`~crevice.models.VoidComponent` for a surface-based allosteric network.
     """
 
     network = build_residue_network(

@@ -107,7 +107,7 @@ must not be mistaken for a center-distance cutoff.
 A trajectory physical contact pools all qualifying chemical labels for each
 residue pair. Occupancy is contact frames divided by all analyzed frames with
 the same residue set. The default persistent threshold is 75%. These are
-operational settings, inspired by the contact-network approach of
+operational settings, inspired by the dynamical-network approach to allostery of
 [Sethi et al. (2009)](https://doi.org/10.1073/pnas.0810961106), not universal
 biophysical constants. Test the distance/occupancy sensitivity for each system.
 A salt-bridge label denotes a distance-based candidate; directional hydrogen
@@ -119,14 +119,16 @@ It is withheld without alignment or sufficient nonzero variation. Correlations
 use all frames, including frames when a retained contact is absent. Split-half
 values are descriptive diagnostics; uncertainty on DCCM is not estimated.
 Rigid superposition can change DCCM while leaving contacts unchanged. A
-contact-filtered correlation network is not causal information flow.
+contact-filtered correlation network maps candidate allosteric routes; it is not
+causal information flow.
 
 In the `trajectory --network-json` workflow described here, reference lining
 membership is fixed from the supplied measured reference map. The separate
 `trajectory --cavities` workflow computes per-frame boundary membership, lining
 occupancy and evolving boundary areas; see
 [CAVITY_TRAJECTORY_METHODS.md](CAVITY_TRAJECTORY_METHODS.md).
-The output distinguishes lining–lining pairs from lining–nonlining partners.
+The output distinguishes contacts between two lining (direct-contact) residues
+from the network contacts between a lining residue and a nonlining partner.
 Static ranks separately show boundary area and contacted lining footprint;
 there is no arbitrary composite functional score. Network centrality alone is
 not evidence of a crucial residue. Manual helix/strand labels help grouping but

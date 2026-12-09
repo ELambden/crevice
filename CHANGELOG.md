@@ -12,6 +12,46 @@ biological results.
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-09
+
+### Added
+
+- Profiles: the **global widest route** (`crevice.global_route`). One centre
+  per slice joined by straight steps cannot follow a wider route that swings
+  well off the axis or turns sideways between slices, so the profile's
+  minimum can understate a channel's bottleneck. After the profile, CREVICE
+  now finds the widest route through the same lumen in 3D: grid points
+  enclosed by the protein at the largest ladder probe that fits there (tested
+  in a square holding every atom, not a search window), within 15 Å of the
+  profile's centres, between the profile's end planes, centred in the widest
+  passage. It is recorded in `metadata["global_route"]` with its continuous
+  bottleneck, `wider` (more than 0.05 Å wider than the profile's minimum
+  radius) and `tube_limited` (a wider route within 20 Å). The profile's own
+  samples do not change. On by default for single structures (`pore_profile`,
+  `crevice profile`, `crevice report`, `crevice report --analyze`), with
+  `--no-global-route` to skip it; `profile` writes `<stem>_global_route.csv`
+  (and `.pdb` with `--pdb`), `report --analyze` writes
+  `<prefix>_global_route.csv`, and `report` keeps the route in its profile
+  JSON. Trajectory runs compute it only with `crevice trajectory
+  --global-route` (`profile_kwargs={"global_route": True}`), adding route
+  columns to the frames table. It usually takes two to three times as long as
+  the profile itself and needs the compiled kernels.
+
+### Changed
+
+- The residue network around a channel or cavity is now called the
+  **allosteric network** throughout the documentation, command help, figure
+  titles and record text. Its two kinds of contact are named: **direct
+  contacts** join the channel or cavity to the residues that line it or form
+  its bottleneck (edge classes `region_*`), and **network contacts** join one
+  residue to another. Figure labels changed with it: the network summary's
+  axis is "Network contacts (degree: ...)", the chord legend's red class is
+  "Direct contact (channel/cavity)", and the connectivity plot's first column
+  is "Direct". Command names, options, Python names, file names and table
+  columns are unchanged. The network is a map of candidate routes by which
+  residues could act on the pore; contacts are geometric and do not by
+  themselves show allosteric coupling.
+
 ## [0.6.0] - 2026-11-24
 
 ### Documentation

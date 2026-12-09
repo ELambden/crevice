@@ -127,9 +127,11 @@ def test_analyze_single_commands_and_trajectory_write_csv_companions(tmp_path, c
                  '--png', '--dpi', '40', '--skip-hydration', '--skip-interactions', '--out-dir', str(out), '--prefix', 'c']) == 0
     _assert_clean_inventory(out)
     files = resolve_files(json.loads((out / 'c_manifest.json').read_text(encoding="utf-8"))['files'], out)
-    assert {'profile.json', 'profile.csv', 'residues.csv', 'cavities.json', 'cavities.csv',
+    assert {'profile.json', 'profile.csv', 'global_route.csv', 'residues.csv', 'cavities.json', 'cavities.csv',
             'network.json', 'network_nodes.csv', 'network_edges.csv',
             'features.csv', 'profile.png', 'residues.png', 'cavities.png', 'network.png'} == set(files)
+    assert _header(files['global_route.csv'])[:8] == ['index', 'x_A', 'y_A', 'z_A', 'radius_A', 'raw_clearance_A',
+                                                      'axis_position_A', 'arc_length_A']
     assert _header(files['features.csv']) == ['feature', 'value', 'unit']
     units = {r['feature']: r['unit'] for r in _rows(files['features.csv'])}
     assert units['min_radius'] == 'Å' and units['volume_estimate'] == 'Å³' and units['contact_count'] == ''
@@ -228,7 +230,7 @@ def test_network_summary_axis_is_explained_and_counts_residue_contacts(tmp_path,
     figures.plot_network_summary(network, tmp_path / 'summary.png', dpi=40)
     fig = saved['summary.png']
     ax = fig['axes'][0]
-    assert ax['xlabel'] == 'Residue contacts (degree: residues with atom-centre distance ≤ 4.5 Å)'
+    assert ax['xlabel'] == 'Network contacts (degree: residues with atom-centre distance ≤ 4.5 Å)'
     legend = fig['legends'][0]
     assert legend['labels'] and set(legend['labels']) <= {label for _k, label in figures.INTERACTION_LEGEND}
     # Stacked bar lengths per residue equal its residue-residue degree in the node table.
@@ -260,4 +262,4 @@ def test_chord_colours_follow_the_interaction_names_networks_write(tmp_path, sav
     labels = saved['chord.png']['legends'][0]['labels']
     drawn = {figures._interaction_key(e.interaction) for e in network.edges}
     assert set(labels) <= {label for key, label in figures.INTERACTION_LEGEND if key in drawn}
-    assert 'Channel/cavity contact' in labels
+    assert 'Direct contact (channel/cavity)' in labels

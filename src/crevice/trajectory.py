@@ -13,7 +13,7 @@ Analysis
     :func:`analyze_trajectory` superimposes each frame on the first frame
     (Kabsch fit on CA atoms, :func:`align_frame_report`) and runs the
     requested analyses: channel profile, lining residues, cavities,
-    residue networks and numeric features. The channel axis and origin are
+    allosteric networks and numeric features. The channel axis and origin are
     fixed from the first frame, so every profile is measured along the same
     aligned axis. Results are :class:`~crevice.models.TrajectoryAnalysis`
     objects.
@@ -959,6 +959,8 @@ def analyze_trajectory(
 
         accumulator = ResidueDynamics(lining_residues=lining_residues, min_occupancy=network_occupancy)
     profile_kwargs = dict(profile_kwargs or {})
+    # The global widest route is opt-in for trajectories (profile_kwargs={"global_route": True}).
+    profile_kwargs.setdefault("global_route", False)
     cavity_kwargs = dict(cavity_kwargs or {})
     network_kwargs = dict(network_kwargs or {})
     frame_results: list[FrameAnalysis] = []
@@ -1399,11 +1401,12 @@ def cavity_timeseries(
 def network_timeseries(
     trajectory: Trajectory | Sequence[StructureFrame], **kwargs
 ) -> list[dict[str, float | int | None]]:
-    """Per-frame residue-network size and density.
+    """Per-frame allosteric-network size and density.
 
     Runs :func:`analyze_trajectory` with ``analyses=("network",)``, alignment
     to the first frame, and ``kwargs`` as ``network_kwargs``. Without a profile
-    this builds :func:`crevice.networks.build_residue_network` networks with its
+    this builds the network contacts alone
+    (:func:`crevice.networks.build_residue_network`) with its
     defaults (heavy-atom centre distance, heteroatoms excluded).
 
     Parameters

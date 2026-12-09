@@ -857,7 +857,7 @@ class ResidueContact:
 
 @dataclass(frozen=True)
 class NetworkNode:
-    """Node of a residue-interaction network.
+    """Node of an allosteric network (a residue or the channel/cavity region).
 
     Attributes
     ----------
@@ -898,7 +898,7 @@ class NetworkNode:
 
 @dataclass(frozen=True)
 class NetworkEdge:
-    """Undirected edge of a residue-interaction network.
+    """Undirected edge of an allosteric network: a direct contact (region-residue) or a network contact (residue-residue).
 
     Attributes
     ----------
@@ -906,14 +906,14 @@ class NetworkEdge:
         Node identifiers. For residue-residue edges ``source < target``.
     interaction : str
         Geometric/chemical class, for example ``"salt_bridge_candidate"``,
-        ``"hydrophobic_residue_contact"`` or, for region edges,
+        ``"hydrophobic_residue_contact"`` or, for direct contacts (region edges),
         ``"region_lining"``. See :func:`crevice.networks.build_residue_network`.
     distance : float
         Distance in Å under the network's metric (surface gap or atom-centre
         distance; see ``ResidueInteractionNetwork.metadata["distance_metric"]``).
     weight : float, default 1.0
         Edge weight; ``1/(1 + distance)`` for residue edges (surface gaps below
-        zero count as zero), the contact influence score for region edges.
+        zero count as zero), the contact influence score for direct contacts.
     metadata : dict
         Closest atom pair and other evidence.
     """
@@ -939,7 +939,10 @@ class NetworkEdge:
 
 @dataclass(frozen=True)
 class ResidueInteractionNetwork:
-    """A set of residue (and optional region) nodes joined by contact edges.
+    """An allosteric network: residue (and optional region) nodes joined by contacts.
+
+    Region-residue edges are direct contacts; residue-residue edges are network
+    contacts (see :mod:`crevice.networks`).
 
     Attributes
     ----------

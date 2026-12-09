@@ -625,25 +625,28 @@ def plot_network_summary(
     title: str | None = None,
     annotate: bool | None = None,
 ) -> "Figure":
-    """Rank residues by their number of residue contacts, split by contact class.
+    """Rank residues by their number of network contacts, split by contact class.
 
-    For every residue node the residue-residue edges of ``network`` (from
+    Network contacts are the residue-residue edges of the allosteric network;
+    direct contacts are the region-residue edges. For every residue node the
+    network contacts of ``network`` (from
     :func:`crevice.networks.build_cavity_network` or
     :func:`crevice.networks.build_residue_network`) are counted; this count is
     the residue's degree in the residue-only graph, i.e. the number of other
     residues within the network's contact cutoff under its distance metric
     (``network.metadata["cutoff"]``/``["distance_metric"]``). The ``top_n``
     residues with most contacts (ties by residue ID) are drawn as horizontal
-    bars stacked by edge interaction class. Region pseudo-nodes and
-    region-residue edges are not counted: which residues line the region and how
+    bars stacked by edge interaction class. Region pseudo-nodes and direct
+    contacts are not counted: which residues line the region and how
     strongly is shown by :func:`plot_residue_contacts`, and the full degree
-    including region edges stays in the network table
+    including direct contacts stays in the network table
     (``PREFIX_network_nodes.csv``).
 
     Parameters
     ----------
     network : ResidueInteractionNetwork
-        Residue (and optional region) contact network.
+        Allosteric network (network contacts, plus direct contacts when it has
+        a region node).
     path : str or Path, optional
         Output image; parent directories are created. ``None`` only returns
         the figure (nothing is written).
@@ -653,7 +656,7 @@ def plot_network_summary(
         Raster resolution in dots per inch. The default suits screens; use 400 or more for print.
     title : str, optional
         Caller-supplied title; always drawn when given. Otherwise no title unless
-        annotating ("CREVICE residue-interaction network").
+        annotating ("CREVICE allosteric network: network contacts").
     annotate : bool, optional
         Also draw the default title. ``None`` (default) inherits the surrounding setting.
 
@@ -670,10 +673,10 @@ def plot_network_summary(
     -------
     path : image
         Horizontal stacked bar chart, height scaled with the number of
-        residues. Axes: "Residue contacts (degree: residues with <metric> ≤
+        residues. Axes: "Network contacts (degree: residues with <metric> ≤
         <cutoff> Å)", for example "atom-centre distance ≤ 4.5 Å" or "atom-surface
         gap ≤ 4.5 Å", and "Residue" (residue IDs as tick labels). With no
-        residue-residue edges the panel states "No residue contacts in the network".
+        network contacts the panel states "No network contacts (residue-residue)".
 
     Colours and representation
     --------------------------
@@ -700,15 +703,16 @@ def plot_network_summary(
     totals = {node_id: sum(row.values()) for node_id, row in counts.items()}
     top = [item for item in sorted(totals.items(), key=lambda item: (-item[1], item[0])) if item[1] > 0][:top_n]
     criterion = _contact_criterion(network)
-    xlabel = f"Residue contacts (degree: residues with {criterion})"
+    xlabel = f"Network contacts (degree: residues with {criterion})"
     text = FigureText(
-        f"Number of residue-residue contacts (degree in the residue contact network, {criterion}) of the "
-        f"{len(top)} residues with most contacts, split by contact class; region pseudo-node edges are not counted"
+        f"Number of network contacts (residue-residue contacts of the allosteric network, {criterion}) of the "
+        f"{len(top)} residues with most network contacts, split by contact class; direct contacts with the "
+        "channel or cavity are not counted"
     )
     height = max(3.6, 0.32 * max(len(top), 1) + 1.2)
     fig, ax = plt.subplots(figsize=(7.2, height), constrained_layout=True)
     if not top:
-        _empty_panel(ax, "No residue contacts in the network", text)
+        _empty_panel(ax, "No network contacts (residue-residue)", text)
     else:
         from matplotlib.patches import Patch
 
@@ -727,7 +731,7 @@ def plot_network_summary(
         ax.set_xlabel(xlabel)
         ax.set_ylabel("Residue")
         ax.xaxis.get_major_locator().set_params(integer=True)
-        _set_title(ax, text, title, "CREVICE residue-interaction network")
+        _set_title(ax, text, title, "CREVICE allosteric network: network contacts")
         ax.grid(True, axis="x", color="#d8d8d8", linewidth=0.65, alpha=0.75)
         handles = [
             Patch(facecolor=_interaction_color(key), edgecolor="white", label=label)
@@ -758,7 +762,7 @@ def plot_network_chord(
     title: str | None = None,
     annotate: bool | None = None,
 ) -> "Figure":
-    """Draw a chord-style diagram of the most connected network nodes.
+    """Draw a chord-style diagram of the most connected allosteric-network nodes.
 
     The ``top_n`` highest-degree nodes are placed on a circle (a region node,
     if any, first at the top, then residues in sorted order). Edges between
@@ -770,7 +774,8 @@ def plot_network_chord(
     Parameters
     ----------
     network : ResidueInteractionNetwork
-        Residue (and optional region) contact network.
+        Allosteric network (network contacts, plus direct contacts when it has
+        a region node).
     path : str or Path, optional
         Output image; parent directories are created. ``None`` only returns
         the figure (nothing is written).
@@ -782,7 +787,7 @@ def plot_network_chord(
         Raster resolution in dots per inch. The default suits screens; use 400 or more for print.
     title : str, optional
         Caller-supplied title; always drawn when given. Otherwise no title unless
-        annotating ("CREVICE residue interaction chord diagram").
+        annotating ("CREVICE allosteric network chord diagram").
     annotate : bool, optional
         Also draw the default title. ``None`` (default) inherits the surrounding setting.
 
@@ -807,7 +812,8 @@ def plot_network_chord(
       (``#1f77b4``) for residues; grey node names outside the circle.
     * Edges (28% opacity, width 0.55-2.85 pt by relative weight), coloured by
       the interaction class written by :mod:`crevice.networks`: red
-      (``#b22222``) channel/cavity (region) contact, purple (``#6f4aa8``)
+      (``#b22222``) direct contact (channel/cavity to residue), and network
+      contacts by class: purple (``#6f4aa8``)
       salt-bridge candidate, orange (``#d9822b``) oppositely charged residue
       contact, green (``#2e7d32``) hydrophobic, teal (``#008b8b``) polar, grey
       (``#4d4d4d``) other distance contact.
@@ -837,8 +843,9 @@ def plot_network_chord(
     edges.sort(key=lambda edge: (-edge.weight, edge.distance, edge.source, edge.target))
     edges = edges[:max_edges]
     text = FigureText(
-        f"Chord diagram of {len(selected)} highest-degree network nodes and {len(edges)} strongest edges among them; "
-        "edge colour is the interaction type and width the relative weight"
+        f"Chord diagram of the allosteric network: {len(selected)} highest-degree nodes and {len(edges)} strongest "
+        "edges among them; red edges are direct contacts with the channel or cavity, other colours are network "
+        "contacts by class, and width is the relative weight"
     )
 
     fig, ax = plt.subplots(figsize=(7.2, 7.2), constrained_layout=True)
@@ -896,7 +903,7 @@ def plot_network_chord(
             color=CREVICE_GRAY,
         )
 
-    _set_title(ax, text, title, "CREVICE residue interaction chord diagram", fontsize=12, color="#222222", pad=18)
+    _set_title(ax, text, title, "CREVICE allosteric network chord diagram", fontsize=12, color="#222222", pad=18)
     drawn = {_interaction_key(edge.interaction) for edge in edges}
     legend_items = [
         Line2D([0], [0], color=_interaction_color(key), lw=2, label=label)
@@ -1291,6 +1298,7 @@ def write_static_publication_bundle(
     search_radius: float = 6.0,
     refinement_steps: int = 4,
     probe_radius: float = 0.0,
+    global_route: bool = True,
     dpi: int = 200,
     include_network: bool | None = None,
     residue_label_every: int = 5,
@@ -1324,8 +1332,8 @@ def write_static_publication_bundle(
     through-channel profile is resolved (:func:`crevice.channels.pore_profile`),
     residues within the profile's reach are annotated and a void cast is filled
     (:func:`crevice.voids.void_cast`). Tables, figures and native viewer scenes
-    (PyMOL, VMD, ChimeraX) are then written, followed by the residue network
-    when requested. When no unique through-channel resolves and
+    (PyMOL, VMD, ChimeraX) are then written, followed by the allosteric
+    network when requested. When no unique through-channel resolves and
     ``cast_mode`` is ``"auto"`` with default crops, the bundle falls back to a
     3D rolling-probe cast (:func:`write_rolling_probe_bundle`), still runs the
     requested extras on that measured region, writes
@@ -1374,11 +1382,14 @@ def write_static_publication_bundle(
         halvings.
     probe_radius : float, default 0.0
         Radius (Å) subtracted from reported clearances.
+    global_route : bool, default True
+        Also find the profile's global widest route (recorded in the profile
+        JSON; :mod:`crevice.global_route`).
     dpi : int, default 200
         Resolution of every Matplotlib figure and the DPI recorded in rendered PyMOL
         images. The default suits screens; use 400 or more for print.
     include_network : bool, optional
-        Build the residue network. ``None`` (default) follows the output
+        Build the allosteric network. ``None`` (default) follows the output
         plan: on without a plan (as in CREVICE 0.2), otherwise only when the
         plan includes ``network`` (CLI ``--outputs``, ``--all``;
         ``--skip-network`` removes it). The separate grid cavity search is
@@ -1522,7 +1533,8 @@ def write_static_publication_bundle(
     PREFIX_residue_contacts.png : figure
         :func:`plot_residue_contacts` (with a contact-role legend).
     PREFIX_network_nodes.csv, PREFIX_network_edges.csv, PREFIX_network.json : network
-        Contact network as node and edge tables (:func:`crevice.io.write_network_csv`)
+        Allosteric network (direct and network contacts) as node and edge tables
+        (:func:`crevice.io.write_network_csv`)
         and the JSON record with metrics.
     PREFIX_network_summary.png, PREFIX_network_chord.png : figures
         :func:`plot_network_summary` and :func:`plot_network_chord`.
@@ -1618,6 +1630,7 @@ def write_static_publication_bundle(
         search_radius=search_radius,
         refinement_steps=refinement_steps,
         probe_radius=probe_radius,
+        global_route=global_route,
         include_network=include_network,
         cast_mode=cast_mode,
         cast_outer_radius=cast_outer_radius,
@@ -1948,7 +1961,7 @@ ROLE_LEGEND = (
 
 # Edge interaction classes written by crevice.networks, in legend order.
 INTERACTION_LEGEND = (
-    ("region", "Channel/cavity contact"),
+    ("region", "Direct contact (channel/cavity)"),
     ("salt_bridge_candidate", "Salt-bridge candidate"),
     ("oppositely_charged_residue_contact", "Oppositely charged"),
     ("hydrophobic_residue_contact", "Hydrophobic"),

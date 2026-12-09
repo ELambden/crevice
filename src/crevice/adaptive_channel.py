@@ -890,6 +890,7 @@ def adaptive_profile(
     exit_spacing=0.5,
     ladder=ADAPTIVE_ENCLOSURE_LADDER,
     fixed=False,
+    global_route=False,
 ):
     """Resolve a channel with a per-plane enclosure probe (see the module docstring).
 
@@ -936,6 +937,9 @@ def adaptive_profile(
     fixed : bool, default False
         ``ladder`` is one explicitly chosen probe (``enclosure_radius``):
         recorded as ``enclosure_mode = "fixed"`` without a selection record.
+    global_route : bool, default False
+        Also find the lumen's global widest route (:func:`crevice.global_route.global_route`), recorded in
+        ``metadata["global_route"]``; the axial samples do not change.
 
     Returns
     -------
@@ -1067,6 +1071,7 @@ def adaptive_profile(
             exit_spacing=exit_spacing,
             refinement=_refinement_metadata(refinement_steps),
             fixed=fixed,
+            global_route=global_route,
         )
         if lateral_exits:
             branched = _lateral_branches(best, samples=samples, bulk_radius=exit_bulk_radius, spacing=exit_spacing)
@@ -1490,6 +1495,7 @@ def _build_profile(
     exit_spacing,
     refinement,
     fixed=False,
+    global_route=False,
 ):
     from .sections import BRIDGE_WINDOW_FACTOR, ChannelResolutionError
 
@@ -1519,6 +1525,11 @@ def _build_profile(
             )
         )
     segments = [tracer.state.segment_clearance(a.position, b.position) for a, b in zip(points, points[1:])]
+    extra = {}
+    if global_route:
+        from .global_route import global_route as _global_route
+
+        extra["global_route"] = _global_route(tracer, path, probe_radius, min(segments))
     exit_metadata = {}
     if lateral_exits:
         exit_metadata = _exit_metadata(
@@ -1608,6 +1619,7 @@ def _build_profile(
             "arc_lengths_A": arc,
             "segment_clearances_A": segments,
             "continuous_bottleneck_radius_A": min(segments) - probe_radius,
+            **extra,
             "end_clearances_A": margins,
             "channel_mouths": {
                 "lower": lower_mouth,

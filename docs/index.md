@@ -51,7 +51,7 @@ the main results and nothing you didn't ask for.
 - a **manifest** (`1GRM_manifest.json`) listing every file and every setting.
 
 Want more? `--outputs default,hydration` adds the water analyses, `--all`
-writes everything (the residue network, every figure, a
+writes everything (the allosteric network, every figure, a
 pore fingerprint and an interactive HTML view), and `--dry-run` shows what a
 command would do without running it. [Outputs](getting-started/outputs.md)
 has the full list.
@@ -103,7 +103,7 @@ Casts of pockets and buried cavities; [pathways](tools/paths.md) give the widest
 :::{container} crevice-card crevice-entry
 ![](examples/images/4pyp_residue_evidence.png)
 
-**[Residues and networks](tools/residue-evidence.md)**
+**[Residues and allosteric networks](tools/residue-evidence.md)**
 
 Which residues form a boundary, and who they talk to.
 :::

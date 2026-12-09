@@ -67,7 +67,7 @@ Enclosed empty spaces inside the protein.
 
 ::::
 
-## Residues and networks
+## Residues and allosteric networks
 
 ::::{container} crevice-cards
 
@@ -92,9 +92,10 @@ Which residues form the wall of a cast, and which other residues touch them.
 :::
 
 :::{container} crevice-card crevice-entry
-**[Residue networks](network.md)**
+**[Allosteric networks](network.md)**
 
-Which residues contact each other and the channel or cavity.
+Which residues contact the channel or cavity directly, and the network
+contacts that link the rest of the protein to them.
 
 `crevice residues --network`
 :::

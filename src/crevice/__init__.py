@@ -17,7 +17,7 @@ in its defining module. The main groups are:
 * geometry: :func:`~crevice.channels.pore_profile`, :func:`~crevice.rolling.rolling_probe_cast`,
   :func:`~crevice.voids.void_cast`, :func:`~crevice.cavities.detect_cavities`,
   :func:`~crevice.paths.find_paths`;
-* residues and networks: :func:`~crevice.analysis.annotate_residues`,
+* residues and allosteric networks: :func:`~crevice.analysis.annotate_residues`,
   :func:`~crevice.networks.build_residue_network`, :func:`~crevice.networks.build_cavity_network`;
 * trajectories and statistics: :func:`~crevice.trajectory.analyze_trajectory`,
   :func:`~crevice.ensemble.profile_distribution`, :func:`~crevice.uncertainty.block_mean_confidence`;
@@ -291,4 +291,4 @@ __all__ = [
     "view",
 ]
 
-__version__ = "0.6.0"
+__version__ = "0.6.1"

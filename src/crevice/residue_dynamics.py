@@ -17,7 +17,7 @@ class ResidueDynamics:
 
     Used by ``crevice trajectory`` (``residue_dynamics`` of
     :func:`crevice.trajectory.analyze_trajectory`) and ``trajectory --cavities``.
-    Call :meth:`add` once per frame with that frame's residue network (all frames
+    Call :meth:`add` once per frame with that frame's network contacts (all frames
     must have the same residues and contact definition), then :meth:`finish`.
 
     Parameters
@@ -49,7 +49,7 @@ class ResidueDynamics:
         self.indices = []
 
     def add(self, frame, network, *, frame_index, time):
-        """Add one frame's residue network and residue centroids.
+        """Add one frame's network contacts and residue centroids.
 
         Each residue pair counts once per frame, using its shortest edge; the
         interaction labels of the frames are pooled, so a changing chemical label
@@ -61,7 +61,7 @@ class ResidueDynamics:
             The (aligned) frame; kept for the call signature, the positions come from
             the network nodes.
         network : ResidueInteractionNetwork
-            Residue network of this frame (node metadata ``position`` = residue
+            Network contacts of this frame (node metadata ``position`` = residue
             centroid, Å).
         frame_index : int
             Source frame index, recorded in the report.
@@ -250,7 +250,7 @@ def write_dynamics_summary(report, prefix, *, dpi=200, annotate=None):
 
     ``report`` (the ``residue_dynamics`` result of
     :func:`crevice.trajectory.analyze_trajectory`, written by ``crevice
-    trajectory --network-json``) lists residue-residue contacts with their
+    trajectory --network-json``) lists the network contacts (residue-residue) with their
     occupancy (the fraction of analysed frames in contact) and the aligned
     centroid dynamic cross-correlation (DCCM) over the whole trajectory and each
     half. The figure shows up to 20 nonlocal contacts between a

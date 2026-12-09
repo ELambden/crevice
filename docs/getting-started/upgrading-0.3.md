@@ -29,7 +29,7 @@ and every other number are identical to 0.2 for the same settings.
   equal those of 0.2; the water bridges and residue–water hydrogen bonds are
   reported only with `hydration`.
 - **`publish` extras are opt-in**: the separate cavity search, tunnel search
-  and residue network (`--outputs default,network`; the tunnel search and
+  and allosteric network (`--outputs default,network`; the tunnel search and
   `report`'s cavity search were removed in 0.5), the
   annotated radius figure (`figures`), the input copy and dummy-atom PDBs
   (`structures`), and the alias and variant scenes `*_pore_cast.*`,

@@ -39,6 +39,7 @@ def pore_profile(
     exit_bulk_radius: float = 6.0,
     exit_spacing: float = 0.5,
     radii: RadiusSet | str | None = None,
+    global_route: bool = True,
 ) -> PoreProfile:
     """Resolve a connected channel and measure inscribed atom-surface radii.
 
@@ -103,6 +104,14 @@ def pore_profile(
         used by this call comes from that set, and results with a ``metadata``
         dict record it as ``metadata["radii"]``; see
         :doc:`/methods/atomic-radii`.
+    global_route : bool, default True
+        Also find the widest route through the same lumen in 3D, which may run
+        off the axis or sideways where one centre per plane cannot follow it
+        (:mod:`crevice.global_route`). It is recorded in
+        ``metadata["global_route"]`` (``wider`` is True when its continuous
+        bottleneck exceeds the profile's by more than 0.05 Å); the profile's
+        own samples do not change. Trajectory analyses leave it off unless
+        asked.
 
     Returns
     -------
@@ -157,6 +166,7 @@ def pore_profile(
         lateral_exits=lateral_exits,
         exit_bulk_radius=exit_bulk_radius,
         exit_spacing=exit_spacing,
+        global_route=global_route,
     )
     return replace(
         profile, metadata={**profile.metadata, "include_hydrogen": include_hydrogen, "include_hetero": include_hetero}

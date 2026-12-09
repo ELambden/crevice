@@ -362,7 +362,7 @@ networks and boundary record in memory until the run ends: about 7 MB per
 frame for this system (0.45 GB at 20 frames, 2.4 GB at 300, 7.6 GB at 1000;
 0.7 Å grid).
 
-After 0.4.0 (unreleased), each frame's contact networks are released as soon
+After 0.4.0 (unreleased), each frame's network contacts are released as soon
 as the frame and all earlier frames have finished, and only a compact record
 is kept. Measured on 23 Oct 2026 on the same machine with the same
 reference-region command (0.7 Å grid, `--workers 1`, one performance core;

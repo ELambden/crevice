@@ -74,7 +74,7 @@ option is named, and no setting was tuned to match a comparator.
   1665 s on one core at the definition's 0.2 Å grid and 370 s at 0.7 Å;
   MDpocket took 9326 s for the same frames. In those 0.4.0 runs CREVICE's
   peak memory grew with the frame count, to about 7.5 GB at 1000 frames,
-  because every frame's contact networks were kept until the run ends; since
+  because every frame's network contacts were kept until the run ends; since
   0.4.0 they are released as each frame finishes, and the same 1000 frames
   (0.7 Å grid) peak at 0.57 GB. On a 1001-frame simulation of the OmpF porin,
   the channel profile of one pore took 986 s on one core (933 frames

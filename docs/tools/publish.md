@@ -4,7 +4,7 @@
 structure. By default it runs the profile, cast, lining residues and the typed
 residue interactions, and writes the tables, the key figures and PyMOL, VMD and
 ChimeraX scenes into one directory, with a manifest listing every file and
-setting. The residue network, hydration, the fingerprint
+setting. The allosteric network, hydration, the fingerprint
 and more figures are one option away (`--outputs`, `--all`; see
 {ref}`output-policy`). It
 doesn't measure anything new; it runs the other tools for you, consistently.
@@ -50,7 +50,7 @@ exits in rust.
 3. [Lining residues](residues.md) and the typed residue–residue interactions
    of the lining residues (hydrogen bonds, salt-bridge and aromatic
    candidates; `--skip-interactions` leaves them out).
-4. On request: a [network](network.md) (`--outputs default,network` or
+4. On request: an [allosteric network](network.md) (`--outputs default,network` or
    `--all`; `--skip-network` removes it from `--all`). The grid search for
    buried cavities is a separate command, [`crevice cavities`](cavities.md).
 5. On request: [hydration](hydration.md) (`--outputs default,hydration` or
@@ -125,7 +125,7 @@ portal. `--exit-centre-lines` adds a thin blue tube along each leg.
 If the profile doesn't resolve, `report` still runs everything else on the
 fallback cast: the typed residue interactions by default, and the extras you
 asked for. No profile is invented: there is no profile JSON, CSV or radius
-plot (or fingerprint, even with `--all`). A requested network treats the whole cast
+plot (or fingerprint, even with `--all`). A requested allosteric network treats the whole cast
 as its region node, and
 `<prefix>_profile_status.json` records `status: "unresolved"` with the reason.
 The manifest marks each extra as `completed`, `skipped_by_request` or
@@ -179,7 +179,7 @@ crevice report 1GRM --out-dir r --all                           # everything
 ```
 
 With `--outputs`/`--all` come `*_network_nodes.csv`, `*_network_edges.csv`, the
-annotated radius and network figures, the hydration tables (see
+annotated radius and allosteric-network figures, the hydration tables (see
 [Hydration](hydration.md#what-you-get)), dummy-atom PDB files and the
 `*_pore_cast.*` alias scenes (`*_pore_cast.*` is the same scene as
 `*_volume.*`). (`--legacy-outputs`, which wrote the exact 0.2 file

@@ -23,7 +23,9 @@ With CREVICE you can:
 - search for **enclosed cavities** on a clearance grid and trace **curved,
   branched routes** from a site to bulk solvent;
 - identify the **residues that form a measured boundary**, their nonlocal
-  contact partners and residue interaction networks;
+  contact partners and the allosteric network around a channel or cavity
+  (direct contacts with it, and the network contacts that link the rest of the
+  protein to them);
 - follow a cavity through an **MD trajectory**: aligned per-frame volumes,
   sectional widths, changing boundary residues and contacts, with approximate
   uncertainty on means;
@@ -165,7 +167,7 @@ CREVICE measures geometry. Please read its results with these limits in mind:
 - **Unresolved is not closed.** If no unique two-ended channel is found, the
   profile is reported as unresolved; that does not show the protein is closed.
   Missing water in a static structure is not evidence of a dry pocket.
-- **Contacts and correlations are associations.** Residue networks, motion
+- **Contacts and correlations are associations.** Allosteric networks, motion
   correlations and hydration statistics identify candidates for follow-up,
   not causal pathways or residues that control transport.
 - **Trajectory uncertainty is approximate.** Mean intervals assume stationary,

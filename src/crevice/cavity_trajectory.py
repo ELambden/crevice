@@ -322,7 +322,7 @@ def analyze_cavity_frame(
 
     1. Rigidly align ``frame`` onto ``reference_frame``
        (:func:`crevice.trajectory.align_frame_report`).
-    2. Build the residue contact network of the aligned frame (atom-centre
+    2. Build the network contacts (residue-residue) of the aligned frame (atom-centre
        distance <= ``contact_cutoff``); contacts are defined even when the
        cavity is unresolved.
     3. Measure the cavity on the reference lattice: ``"rolling"`` runs
@@ -699,9 +699,9 @@ def _initialize_worker(frames, reference_frame, reference, settings, radii=None,
 def _trajectory_frame(frame, reference_frame, reference, settings, retain_networks=False):
     """One :func:`analyze_cavity_frame` record as kept by a trajectory analysis.
 
-    The boundary evidence's residue network (``boundary["network"]``, a dict
-    form of the same contact network as the record's ``network``) is the
-    largest part of a record and no trajectory output reads it, so it is
+    The boundary evidence's network contacts (``boundary["network"]``, a dict
+    form of the same network as the record's ``network``) are the
+    largest part of a record and no trajectory output reads them, so they are
     dropped here, in the process that measured the frame, unless
     ``retain_networks``.
     """
@@ -746,7 +746,7 @@ def analyze_cavity_trajectory(
     anatomical correspondence remains an explicit per-frame result.
 
     Frames are streamed: as soon as a frame and every earlier frame have
-    finished, its contact network is added to the residue dynamics and
+    finished, its network contacts are added to the residue dynamics and
     released, and only the compact per-frame record is kept (its
     ``boundary["residues"]`` is a read-only sequence that stores the rows of
     residues with no boundary role compactly and returns the same dicts). With
@@ -798,8 +798,8 @@ def analyze_cavity_trajectory(
         and results with a ``metadata`` dict record it as
         ``metadata["radii"]``; see :doc:`/methods/atomic-radii`.
     retain_networks : bool, default False
-        Keep each frame's boundary residue network (``boundary["network"]``,
-        a dict form of that frame's residue contact network, about 0.6 MB
+        Keep each frame's boundary network contacts (``boundary["network"]``,
+        a dict form of that frame's residue-residue network, about 0.6 MB
         per frame for a 500-residue protein). No output uses it; by default
         it is dropped as each frame finishes (0.4.0 kept it).
 
@@ -876,7 +876,7 @@ def analyze_cavity_trajectory(
     records = [None] * n
     # Streaming: each finished frame is fed to the residue dynamics in time
     # order as soon as every earlier frame has arrived (out-of-order results
-    # wait in `pending`), and its contact network is released then, so only
+    # wait in `pending`), and its network contacts are released then, so only
     # the compact per-frame records accumulate.
     pending = {}
     state = {'next': 0}

@@ -64,6 +64,9 @@ from .figures import (
 from .geometry import parse_coord
 from .io import (
     export_pymol_script,
+    global_route_points,
+    write_global_route_csv,
+    write_global_route_pdb,
     write_cavities_csv,
     write_connectivity_csv,
     write_features_csv,
@@ -163,7 +166,11 @@ COMMAND_LAYOUT: dict[str, tuple[Mode, ...]] = {
     ),
     "residues": (
         Mode("residues", summary="Annotate channel-lining residues"),
-        Mode("network", "--network", summary="Build residue and channel/cavity interaction networks"),
+        Mode(
+            "network",
+            "--network",
+            summary="Build the allosteric network of a channel or cavity (direct and network contacts)",
+        ),
         Mode(
             "residue-evidence", "--evidence", summary="Explain a measured cast boundary and nonlocal residue partners"
         ),
@@ -227,7 +234,7 @@ COMMAND_SUMMARIES = {
     "profile": "Radius profile of a channel through the protein; --fingerprint: the pore fingerprint",
     "cavities": "Buried cavities on a clearance grid; --cast: 3D rolling-probe cast of pockets and voids",
     "paths": "Curved, branched widest routes from a seed or region to bulk solvent (pathway tree)",
-    "residues": "Channel-lining residues; --network: contact networks; --evidence: boundary residues of a "
+    "residues": "Channel-lining residues; --network: allosteric network; --evidence: boundary residues of a "
     "measured volume; --features: feature export",
     "report": "Publication-ready bundle of one structure; --analyze: selected analyses; --suite, --benchmark: "
     "benchmark systems",
@@ -942,6 +949,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     _add_structure_arg(profile)
     _add_profile_args(profile)
+    _add_global_route_arg(profile, default=True)
     profile.add_argument(
         "-o",
         "--output",
@@ -1009,7 +1017,9 @@ def build_parser() -> argparse.ArgumentParser:
     cavities.add_argument("--include-hetero", action="store_true", help="Include HETATM records")
     cavities.set_defaults(func=_cmd_cavities)
 
-    network = subparsers.add_parser("network", help="Build residue and channel/cavity interaction networks")
+    network = subparsers.add_parser(
+        "network", help="Build the allosteric network of a channel or cavity (direct and network contacts)"
+    )
     _add_structure_arg(network)
     _add_profile_args(network)
     network.add_argument(
@@ -1018,16 +1028,26 @@ def build_parser() -> argparse.ArgumentParser:
         required=True,
         help="Output network JSON path; node and edge tables are also written as <stem>_nodes.csv and <stem>_edges.csv",
     )
-    network.add_argument("--cutoff", type=float, default=4.5, help="Residue/residue and region/residue cutoff in Å")
+    network.add_argument(
+        "--cutoff",
+        type=float,
+        default=4.5,
+        help="Cutoff in Å for network (residue/residue) and direct (region/residue) contacts",
+    )
     network.add_argument(
         "--contact-metric",
         choices=["center", "surface"],
         default="center",
         help="Residue-contact distance: heavy-atom centres (default, as everywhere in CREVICE) or the van der Waals surface gap",
     )
-    network.add_argument("--region", choices=["none", "profile"], default="profile", help="Add a region pseudo-node")
-    network.add_argument("--png", help="Optional network summary PNG output")
-    network.add_argument("--chord-png", help="Optional chord-style network PNG output")
+    network.add_argument(
+        "--region",
+        choices=["none", "profile"],
+        default="profile",
+        help="Add the channel as a region node with its direct contacts ('none': network contacts only)",
+    )
+    network.add_argument("--png", help="Optional PNG of the residues with most network contacts")
+    network.add_argument("--chord-png", help="Optional chord-style PNG of the allosteric network")
     network.add_argument(
         "--dpi",
         type=int,
@@ -1038,9 +1058,9 @@ def build_parser() -> argparse.ArgumentParser:
     network.add_argument("--residue-groups", help="JSON mapping full residue IDs to helix/strand names")
     network.add_argument(
         "--connectivity-json",
-        help="Paths and group contact record; the tables are also written as <stem>.csv and <stem>_groups.csv",
+        help="Paths through the network contacts from the direct-contact residues, and group contacts; the tables are also written as <stem>.csv and <stem>_groups.csv",
     )
-    network.add_argument("--connectivity-png", help="Group-colored graph-distance plot")
+    network.add_argument("--connectivity-png", help="Residues in columns by network contacts from the direct contacts")
     network.add_argument(
         "--remove-residue", action="append", default=[], help="Residue ID for graph removal sensitivity"
     )
@@ -1209,7 +1229,10 @@ def build_parser() -> argparse.ArgumentParser:
         help="Residue-contact distance: heavy-atom centres (default, as everywhere in CREVICE) or the van der Waals surface gap",
     )
     trajectory.add_argument(
-        "--contact-cutoff", type=float, default=4.5, help="Residue contact cutoff in Å for --network-json"
+        "--contact-cutoff",
+        type=float,
+        default=4.5,
+        help="Network (residue-residue) contact cutoff in Å for --network-json",
     )
     trajectory.add_argument(
         "--lining-evidence", help="Reference 'residues --evidence' JSON; residue identities must match the trajectory"
@@ -1244,11 +1267,13 @@ def build_parser() -> argparse.ArgumentParser:
         help="PNG figure resolution in dots per inch (default 200; use --dpi 400 or more for print/publication)",
     )
     _add_permeation_arguments(trajectory)
+    _add_global_route_arg(trajectory, default=False)
     trajectory.set_defaults(func=_cmd_trajectory)
 
     publish = subparsers.add_parser("publish", help="Generate a publication-ready static-structure output bundle")
     _add_structure_arg(publish)
     _add_profile_args(publish)
+    _add_global_route_arg(publish, default=True)
     publish.add_argument("--out-dir", required=True, help="Directory for the publication-ready output bundle")
     publish.add_argument("--prefix", help="Output filename prefix; defaults to the structure stem")
     publish.add_argument(
@@ -1327,7 +1352,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     publish.add_argument("--residue-groups", help="JSON mapping residue IDs to helix/strand names")
     publish.add_argument(
-        "--skip-network", action="store_true", help="Do not build the residue/channel network for the bundle"
+        "--skip-network", action="store_true", help="Do not build the allosteric network for the bundle"
     )
     publish.add_argument(
         "--entry-end",
@@ -1522,6 +1547,7 @@ def build_parser() -> argparse.ArgumentParser:
     analyze = subparsers.add_parser("analyze", help="Run selected analyses on one structure")
     _add_structure_arg(analyze)
     _add_profile_args(analyze)
+    _add_global_route_arg(analyze, default=True)
     analyze.add_argument(
         "--analysis",
         action="append",
@@ -1648,7 +1674,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="PNG figure resolution in dots per inch (default 200; use --dpi 400 or more for print/publication)",
     )
     static_suite.add_argument("--skip-cavities", action="store_true", help="Skip cavity detection")
-    static_suite.add_argument("--skip-network", action="store_true", help="Skip residue-network analysis")
+    static_suite.add_argument("--skip-network", action="store_true", help="Skip the allosteric-network analysis")
     static_suite.set_defaults(func=_cmd_static_suite)
     for command in [hydration, cavity_md, region_md, evidence, cast, publish, analyze, trajectory]:
         if command is not hydration:
@@ -2364,6 +2390,27 @@ def _enclosure_radius_arg(value: str) -> float | str | None:
     return radius
 
 
+def _add_global_route_arg(parser: argparse.ArgumentParser, *, default: bool) -> None:
+    """``--no-global-route`` (on by default) or ``--global-route`` (off by default)."""
+    if default:
+        parser.add_argument(
+            "--no-global-route",
+            dest="global_route",
+            action="store_false",
+            help="Skip the global widest route: the widest route through the same lumen in 3D, which can run off "
+            "the axis or sideways where the axial profile cannot follow (written as <stem>_global_route.csv; "
+            "usually two to three times as long as the profile itself)",
+        )
+    else:
+        parser.add_argument(
+            "--global-route",
+            action="store_true",
+            help="Also find each frame's global widest route (the widest route through the same lumen in 3D, which "
+            "can run off the axis or sideways; recorded per frame; usually two to three times the cost of each frame's profile)",
+        )
+    parser.set_defaults(global_route=default)
+
+
 def _add_profile_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--axis", default="auto", help="Channel direction: auto, x, y, z, or x,y,z vector")
     parser.add_argument("--origin", type=parse_coord, help="Seed inside the intended channel, x,y,z (Å)")
@@ -2459,6 +2506,24 @@ def _probe_description(value) -> str:
     return f"fixed probe {float(value):.2f} A"
 
 
+def _global_route_line(route: dict) -> str:
+    """One summary line of a profile's ``global_route`` record."""
+    if route.get("status") != "computed":
+        return f"global_route {route.get('status')}"
+    text = (
+        f"global_route continuous_bottleneck={route['continuous_bottleneck_radius_A']:.3f} "
+        f"axial_min_radius={route['axial_min_radius_A']:.3f} wider={'yes' if route['wider'] else 'no'}"
+    )
+    if route["wider"]:
+        text += (
+            f" (by {route['wider_by_A']:.2f} A; up to {route['largest_offset_from_axial_A']:.1f} A from the axial"
+            " centres: the axial profile understates this channel's bottleneck)"
+        )
+    if route.get("tube_limited"):
+        text += f"; a wider route exists within {route['tube_check_radius_A']:.0f} A (tube-limited)"
+    return text
+
+
 def _profile_found_message(profile, clock) -> str:
     """``pore radius found in Z s: minimum X A ...`` for a resolved profile."""
     md = profile.metadata
@@ -2493,6 +2558,7 @@ def _run_profile(args: argparse.Namespace, frame):
         probe_radius=args.probe_radius,
         include_hydrogen=args.include_hydrogen,
         include_hetero=not args.exclude_hetero,
+        global_route=getattr(args, "global_route", False),
     )
 
 
@@ -2502,6 +2568,9 @@ def _cmd_profile(args: argparse.Namespace) -> None:
     write_profile_csv(profile, args.csv or _sibling(args.output, ".csv"))
     if args.pdb:
         write_profile_pdb(profile, args.pdb)
+    route_csv = _sibling(args.output, "_global_route.csv")
+    if write_global_route_csv(profile, route_csv) and args.pdb:
+        write_global_route_pdb(profile, _sibling(args.pdb, "_global_route.pdb"))
     if args.png:
         plot_profile_radius(profile, args.png, dpi=args.dpi)
     if args.annotated_png:
@@ -2530,6 +2599,9 @@ def _cmd_profile(args: argparse.Namespace) -> None:
     if selection:
         low, high = selection["probe_range_A"]
         print(f"enclosure_radius=per-plane {low:.2f}-{high:.2f} (auto: {selection['reason']})")
+    route = profile.metadata.get("global_route")
+    if route:
+        print(_global_route_line(route))
     _run_sensitivity(args, "profile", frame=frame, profile=profile, csv_path=_sibling(args.output, "_sensitivity.csv"))
 
 
@@ -2884,6 +2956,7 @@ def _run_trajectory_analysis(args, trajectory, analyses, stride, alignment_resid
                 "search_radius": args.search_radius,
                 "section_spacing": args.section_spacing,
                 "enclosure_radius": args.enclosure_radius,
+                "global_route": args.global_route,
             },
             progress_callback=frame_progress,
         )
@@ -3211,6 +3284,7 @@ def _sensitivity_profile_kwargs(args) -> dict:
         probe_radius=args.probe_radius,
         include_hydrogen=args.include_hydrogen,
         include_hetero=not args.exclude_hetero,
+        global_route=False,
     )
 
 
@@ -3531,6 +3605,7 @@ def _cmd_publish(args: argparse.Namespace) -> None:
         probe_radius=args.probe_radius,
         include_hydrogen=args.include_hydrogen,
         include_hetero=not args.exclude_hetero,
+        global_route=args.global_route,
         dpi=args.dpi,
         include_network=None,
         residue_label_every=args.residue_label_every,
@@ -3627,6 +3702,7 @@ def _cmd_fingerprint(args: argparse.Namespace) -> None:
         probe_radius=args.probe_radius,
         include_hydrogen=args.include_hydrogen,
         include_hetero=not args.exclude_hetero,
+        global_route=False,
     )
     options = dict(
         entry_end=args.entry_end,
@@ -3779,6 +3855,7 @@ def _cmd_analyze(args: argparse.Namespace) -> None:
             probe_radius=args.probe_radius,
             include_hydrogen=args.include_hydrogen,
             include_hetero=not args.exclude_hetero,
+            global_route=args.global_route and "profile" in analyses,
         )
     if {"residues", "network", "features"} & set(analyses):
         contacts = annotate_residues(frame, profile.points, cutoff=args.cutoff)
@@ -3786,6 +3863,8 @@ def _cmd_analyze(args: argparse.Namespace) -> None:
     if "profile" in analyses:
         write_profile_json(profile, target("profile.json"))
         write_profile_csv(profile, target("profile.csv"))
+        if global_route_points(profile):
+            write_global_route_csv(profile, target("global_route.csv"))
         if png:
             plot_profile_radius(profile, target("profile.png"), dpi=args.dpi)
     if "residues" in analyses:
@@ -3887,6 +3966,7 @@ def _cmd_benchmark(args: argparse.Namespace) -> None:
                 samples=args.samples,
                 search_radius=args.search_radius,
                 enclosure_radius=args.enclosure_radius,
+                global_route=False,
             )
             selection = profile.metadata.get("enclosure_probe_selection")
             row.update(

@@ -115,6 +115,14 @@ def pore_profile(frame: StructureFrame, *, radii: RadiusSet | str | None = None,
             points are more than twice this apart are distinct.
         exit_spacing : float, default 0.5
             Lattice spacing (Å) of the lateral-exit search.
+        global_route : bool, default True
+            Also find the global widest route: the widest route through the
+            same lumen in 3D, which may run off the axis or sideways where one
+            centre per plane cannot follow it (:mod:`crevice.global_route`).
+            Recorded in ``metadata["global_route"]``; ``wider`` is True when
+            its continuous bottleneck exceeds the profile's minimum radius by
+            more than 0.05 Å. The profile's own samples do not change.
+            Trajectory analyses leave it off unless asked.
     radii : RadiusSet, str or None, optional
         Atomic radius set: a preset name (``"default"``, ``"bondi"``,
         ``"hole"``, ``"charmm_like"``), the path of a JSON, CSV or HOLE ``.rad`` radius
@@ -213,7 +221,7 @@ def trace_centerline(frame: StructureFrame, *, radii: RadiusSet | str | None = N
         As for :func:`pore_profile`.
     """
 
-    return tuple(point.position for point in pore_profile(frame, **kwargs).points)
+    return tuple(point.position for point in pore_profile(frame, **{"global_route": False, **kwargs}).points)
 
 
 @radii_option

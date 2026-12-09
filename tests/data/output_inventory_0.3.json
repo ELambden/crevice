@@ -2,8 +2,9 @@
  "_comment": "Exact CREVICE 0.3 file inventories of the synthetic cases in tests/inventory_cases.py (key: case name plus extra CLI arguments). Software characterisation only. 0.4: trajectory adds t_frame_statistics.csv/.json. 0.5: the grid tunnel search was removed (publish --all no longer writes PREFIX_tunnels.csv/.json/.pdb or PREFIX_tunnel_points.csv; use crevice paths), and report no longer runs the separate grid cavity search (no PREFIX_cavities.csv/.json/.pdb or PREFIX_cavity_summary.png; use crevice cavities).",
  "cases": {
   "analyze": {
-   "count": 10,
+   "count": 11,
    "files": [
+    "c_global_route.csv",
     "c_interaction_edge_frames.csv",
     "c_interaction_edges.csv",
     "c_interaction_frames.npz",
@@ -17,7 +18,7 @@
    ]
   },
   "analyze --all": {
-   "count": 45,
+   "count": 46,
    "files": [
     "c_analysis.cxc",
     "c_analysis.pml",
@@ -40,6 +41,7 @@
     "c_analysis_reference.tsv",
     "c_analysis_render.cxc",
     "c_analysis_scene.json",
+    "c_global_route.csv",
     "c_hydration.json",
     "c_hydration_frames.csv",
     "c_hydration_frames.npz",

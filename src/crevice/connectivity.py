@@ -1,4 +1,10 @@
-"""Persistent residue contacts and paths linking lining residues to structural groups."""
+"""Allosteric-network paths and persistence.
+
+Paths run through the network contacts (residue-residue) from the
+direct-contact residues (those lining the channel or cavity) to the rest of
+the protein; per-frame networks can be pooled into one weighted by contact
+occupancy.
+"""
 
 from __future__ import annotations
 
@@ -15,7 +21,7 @@ from .presentation import FigureText, annotate_option
 def persistent_network(
     networks: Sequence[ResidueInteractionNetwork], *, min_occupancy: float = 0.5
 ) -> ResidueInteractionNetwork:
-    """Pool per-frame networks into one network weighted by contact occupancy.
+    """Pool per-frame allosteric networks into one weighted by contact occupancy.
 
     Contacts are pooled per node pair, as in
     :class:`~crevice.residue_dynamics.ResidueDynamics` (the ``crevice
@@ -139,17 +145,19 @@ def lining_connectivity(
     lining_residues: Sequence[str] | None = None,
     removed_residues: Sequence[str] = (),
 ) -> dict:
-    """Find weighted graph paths from pore-lining residues using NetworkX.
+    """Find weighted paths through the network contacts from the direct-contact residues.
 
-    Region pseudo-nodes are excluded from traversal. Each edge cost is 1/weight;
+    The direct-contact residues are those joined to the region node (they line
+    the pore or form its bottleneck); paths run through network contacts only,
+    so region pseudo-nodes are excluded from traversal. Uses NetworkX. Each edge cost is 1/weight;
     stronger contacts are cheaper. Parallel interaction types use the strongest
-    weight without adding their probabilities. Paths are associations, not
-    transport paths or evidence of physical signal transmission.
+    weight without adding their probabilities. Paths are candidate allosteric
+    routes, not transport paths or evidence that a signal travels along them.
 
     Parameters
     ----------
     network : ResidueInteractionNetwork
-        Static or pooled (:func:`persistent_network`) residue network.
+        Static or pooled (:func:`persistent_network`) allosteric network.
     lining_residues : sequence of str, optional
         Source residues. Default: residues with a ``region_lining`` or
         ``region_bottleneck`` edge, plus pooled residues whose
@@ -161,7 +169,8 @@ def lining_connectivity(
     Returns
     -------
     dict
-        ``residues`` (per residue: group, ``is_lining``, ``removed``,
+        ``residues`` (per residue: group, ``is_lining`` (a direct-contact
+        residue), ``removed``,
         ``reachable``, ``cost_to_lining``, ``hops_to_lining``, ``path``,
         ``path_hops``, ``lining_occupancy``, ``bridge_endpoint``,
         ``articulation_point``), ``lining_residues``, ``removed_residues``,
@@ -257,7 +266,8 @@ def lining_connectivity(
         "weight_transform": "1/positive_weight",
         "parallel_types": "maximum_strength",
         "region_nodes_used_for_paths": False,
-        "interpretation": "Contact-network association; removal is a graph sensitivity experiment",
+        "interpretation": "Candidate allosteric routes through network contacts (association, not evidence of "
+        "signalling); removal is a graph sensitivity experiment",
     }
 
 
@@ -272,11 +282,11 @@ def plot_lining_connectivity(
     dpi: int = 200,
     annotate: bool | None = None,
 ):
-    """Draw residues in columns by contact-graph distance from the pore lining.
+    """Draw residues in columns by allosteric-network distance from the pore lining.
 
     :func:`lining_connectivity` computes, for every residue, the minimum number
-    of residue-residue contact edges to a lining residue (region nodes are not
-    used as shortcuts). Residues within ``max_hops`` are placed in columns
+    of network contacts (residue-residue edges) to a direct-contact residue
+    (region nodes are not used as shortcuts). Residues within ``max_hops`` are placed in columns
     (lining = column 0), sorted by hop count, group and ID, up to ``max_nodes``;
     grey lines join shown residues that are in contact. Residue names are the
     chart's category labels and are always drawn next to their markers.
@@ -284,7 +294,7 @@ def plot_lining_connectivity(
     Parameters
     ----------
     network : ResidueInteractionNetwork
-        Contact network with ``residue_groups`` (helix/strand names).
+        Allosteric network with ``residue_groups`` (helix/strand names).
     path : str or Path, optional
         Output image; parent directories are created.
         ``None`` only returns the figure.
@@ -297,7 +307,7 @@ def plot_lining_connectivity(
     dpi : int, default 200
         Raster resolution in dots per inch. The default suits screens; use 400 or more for print.
     annotate : bool, optional
-        Also draw the title "Pore-lining connectivity (N residues shown)".
+        Also draw the title "Allosteric network from the pore lining (N residues shown)".
         ``None`` (default) inherits the surrounding setting.
 
     Returns
@@ -315,13 +325,13 @@ def plot_lining_connectivity(
     -------
     path : image
         Width 9 inch, height scaled with the largest column. x axis "Minimum
-        number of residue contacts from the lining" (ticks "Lining", 1, 2, ...);
+        number of network contacts from the direct contacts" (ticks "Direct", 1, 2, ...);
         no y axis. With no connected residues the panel says so.
 
     Colours and representation
     --------------------------
     Markers coloured by residue group (Matplotlib ``tab20`` cycle): squares for
-    lining residues, circles for others; residue names to the right of each
+    direct-contact (lining) residues, circles for others; residue names to the right of each
     marker; grey (``#b5b5b5``) contact lines at 60% opacity. A legend names the
     groups when there are at least two (or when annotating).
     """
@@ -337,8 +347,8 @@ def plot_lining_connectivity(
         key=lambda r: (r["hops_to_lining"], r["group"], r["residue"]),
     )[:max_nodes]
     text = FigureText(
-        f"{len(rows)} residues within {max_hops} contact hops of the pore lining, in columns by graph distance; "
-        "marker colour is the residue group, squares are lining residues"
+        f"{len(rows)} residues within {max_hops} network contacts of the direct-contact (pore-lining) residues, in "
+        "columns by allosteric-network distance; marker colour is the residue group, squares are direct-contact residues"
     )
     plt = _pyplot()
     columns = defaultdict(list)
@@ -366,11 +376,11 @@ def plot_lining_connectivity(
         ax.annotate(row["residue"], (x, y), xytext=(7, 0), textcoords="offset points", va="center", fontsize=7)
     if not rows:
         text.notice(ax, 0.5, 0.5, "No residues connected to the selected lining", transform=ax.transAxes, ha="center")
-    ax.set_xticks(range(max_hops + 1), ["Lining"] + [str(i) for i in range(1, max_hops + 1)])
-    ax.set_xlabel("Minimum number of residue contacts from the lining")
+    ax.set_xticks(range(max_hops + 1), ["Direct"] + [str(i) for i in range(1, max_hops + 1)])
+    ax.set_xlabel("Minimum number of network contacts from the direct contacts")
     ax.set_yticks([])
     ax.set_xlim(-0.2, max_hops + 0.65)
-    text.title(ax, f"Pore-lining connectivity ({len(rows)} residues shown)")
+    text.title(ax, f"Allosteric network from the pore lining ({len(rows)} residues shown)")
     for spine in ax.spines.values():
         spine.set_visible(False)
     if len(groups) > 1 or (groups and text.draw):
